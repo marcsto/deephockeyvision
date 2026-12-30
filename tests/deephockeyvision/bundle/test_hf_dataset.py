@@ -290,6 +290,9 @@ def test_schema_doc_covers_all_tables_columns_and_json_files() -> None:
     assert hf_dataset.SCHEMA_DOC_FILE in readme
     assert hf_dataset.DATASET_ATTRIBUTION in readme
     assert hf_dataset.DATASET_ATTRIBUTION in doc
+    assert hf_dataset.METRICS_URL in readme
+    assert hf_dataset.REPLAY_STUDIO_URL in readme
+    assert hf_dataset.MODELS_REPO_URL in readme
     assert "@dataset{" in readme
 
     for name in (*schema.JSON_FILES, *schema.PARQUET_FILES, hf_dataset.CATALOG_FILE, hf_dataset.VERIFICATION_FILE):
@@ -319,6 +322,8 @@ def test_init_repo_seeds_docs_and_catalog_attribution(tmp_path: Path) -> None:
     readme = api.main_files["README.md"].decode("utf-8")
     assert repo in readme
     assert "<org>/<dataset>" not in readme
+    assert "not affiliated with, endorsed by, or sponsored by" in readme
+    assert "lawfully obtained recording" in readme
     cat = api.read_json(repo, hf_dataset.CATALOG_FILE)
     assert cat["license"] == hf_dataset.DATASET_LICENSE
     assert cat["homepage"] == hf_dataset.DATASET_HOMEPAGE

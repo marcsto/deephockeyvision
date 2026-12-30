@@ -33,9 +33,11 @@ from deephockeyvision import settings
 
 MODELS_DIR_ENV = "DEEPHOCKEYVISION_MODELS"
 MODELS_BASE_URL_ENV = "DEEPHOCKEYVISION_MODELS_URL"
-# Set once public GitHub release assets are published; override via --base-url
-# or DEEPHOCKEYVISION_MODELS_URL for local staging or mirrors.
-DEFAULT_RELEASE_BASE_URL: str | None = None
+# Default GitHub Release base URL for stripped public model assets; override via
+# --base-url or DEEPHOCKEYVISION_MODELS_URL for local staging or mirrors.
+DEFAULT_RELEASE_BASE_URL: str | None = (
+    "https://github.com/marcsto/deephockeyvision/releases/download/models-v1.0.0"
+)
 _REPO_MODELS = Path(__file__).resolve().parents[2] / "data" / "production_models"
 _TEXT_SUFFIXES = (".json",)
 

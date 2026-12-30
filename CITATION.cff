@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: DeepHockeyVision
+message: >-
+  If you use DeepHockeyVision or data from the community NHL optical-tracking
+  dataset in a paper, article, visualization, or project, please cite it using
+  the metadata below and credit Marc Stogaitis at DeepHockey.com.
+type: software
+authors:
+  - given-names: Marc
+    family-names: Stogaitis
+    affiliation: DeepHockey.com
+repository-code: https://github.com/marcsto/deephockeyvision
+url: https://www.deephockey.com
+abstract: >-
+  Open-source optical-tracking pipeline that converts recorded NHL broadcast
+  video into rink-coordinate player trajectories, player identities, 2D/3D puck
+  trajectories, 10 Hz possession and ownership, passes, shot context, zone
+  entries/exits, and portable CC BY 4.0 Parquet game bundles.
+keywords:
+  - hockey
+  - nhl
+  - sports-analytics
+  - optical-tracking
+  - computer-vision
+  - pytorch
+license: Apache-2.0
+version: 0.1.0
+date-released: '2026-12-30'

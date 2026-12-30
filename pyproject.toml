@@ -39,6 +39,10 @@ deephockeyvision = "deephockeyvision.cli:main"
 Homepage = "https://www.deephockey.com"
 Repository = "https://github.com/marcsto/deephockeyvision"
 Dataset = "https://huggingface.co/datasets/marcsto/deephockeyvision-games"
+Models = "https://huggingface.co/marcsto/deephockeyvision-models"
+Metrics = "https://www.deephockey.com/metrics/"
+Explorer = "https://www.deephockey.com/dataset/"
+Replays = "https://www.deephockey.com/replay/"
 
 [tool.setuptools.packages.find]
 where = ["src"]

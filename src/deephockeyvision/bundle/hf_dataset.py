@@ -31,7 +31,10 @@ from deephockeyvision.bundle.contribution import check_game_id, inspect_bundle
 DEFAULT_REPO_ENV = "DEEPHOCKEYVISION_HF_DATASET"
 DEFAULT_DATASET_REPO = "marcsto/deephockeyvision-games"
 CODE_REPO_URL = "https://github.com/marcsto/deephockeyvision"
+MODELS_REPO_URL = "https://huggingface.co/marcsto/deephockeyvision-models"
 DATASET_BROWSER_URL = "https://www.deephockey.com/dataset/"
+METRICS_URL = "https://www.deephockey.com/metrics/"
+REPLAY_STUDIO_URL = "https://www.deephockey.com/replay/"
 CATALOG_FILE = "catalog.json"
 VERIFICATION_FILE = "verification.json"
 SCHEMA_DOC_FILE = "SCHEMA.md"
@@ -68,7 +71,22 @@ Each processed game includes frame-level player trajectories, identified NHL ros
 
 > **Complete field-by-field data dictionary:** See [`SCHEMA.md`](SCHEMA.md) for every column, Arrow type, unit, nullability rule, enum vocabulary, and JSON key across all 13 bundle files plus `catalog.json` and `verification.json`.
 >
-> **Links:** [Interactive Dataset Explorer (DeepHockey.com)](https://www.deephockey.com/dataset/) · [DeepHockeyVision Code & Models (GitHub)](https://github.com/marcsto/deephockeyvision)
+> **Links:** [Benchmarks & Metrics (DeepHockey.com)](https://www.deephockey.com/metrics/) · [Interactive Dataset Explorer](https://www.deephockey.com/dataset/) · [3D Play Replay Studio](https://www.deephockey.com/replay/) · [Code & Pipeline (GitHub)](https://github.com/marcsto/deephockeyvision) · [Model Weights (Hugging Face)](https://huggingface.co/marcsto/deephockeyvision-models)
+
+---
+
+## Tracking Accuracy at a Glance
+
+See interactive charts, six-month evolution, stage-by-stage metrics, and evaluation methodology at **[deephockey.com/metrics](https://www.deephockey.com/metrics/)**:
+
+| Metric | Current Performance | What It Means on the Ice |
+| --- | --- | --- |
+| **Player Ice Position** | **6.0 in** median error (`7.1 in` full games · `12.8 in` p90) | Within ~half a skate blade of true `(x, y)` ice coordinates |
+| **Player Identification** | **96.8%** named (`0.0%` median wrong names · `99.4%` team) | Nearly every visible skater matched to the exact NHL roster ID |
+| **30 Hz Tracked Puck** | **70.7%** within 2 ft (`89.6%` precision · `0.37%` >10 ft errors) | High-precision 3D & temporal puck tracking; abstains rather than hallucinating |
+| **Continuous 10 Hz Puck** | **89.4%** within 6 ft (`96.4%` full games · `86.0%` hidden-only) | Tracks the play within one stick-length even through scrums & board occlusions |
+| **Possession & Ownership** | **85.1%** right-call (`90.4%` full games · `98.9%` control precision) | Accurately separates controlled carries, loose battles, and turnovers |
+| **Passes & Shot Setups** | **83.1%** Pre-Shot Pass F1 · **76.1%** All-Play Pass F1 | Pinpoints passer, receiver, and release spot within ~1 ft median error |
 
 ---
 
@@ -161,9 +179,12 @@ Newly contributed runs pass automated Stage-1 structural validation (file integr
 
 ---
 
-## Attribution & Citation
+## Attribution, License & Disclaimer
 
-This dataset is licensed under **CC-BY-4.0**. If you use this dataset in a paper, article, visualization, social media post, or project, please credit **Marc Stogaitis at [DeepHockey.com](https://www.deephockey.com)** (for example: `Tracking data via DeepHockeyVision — Marc Stogaitis at DeepHockey.com`). When featuring specific community-contributed games, you are also encouraged to credit the contributor handle listed in `catalog.json`.
+- **License:** This dataset is licensed under **CC-BY-4.0** (Creative Commons Attribution 4.0 International). The DeepHockeyVision inference code and model weights are licensed separately under **Apache-2.0**.
+- **Attribution:** If you use this dataset in a paper, article, visualization, social media post, or project, please credit **Marc Stogaitis at [DeepHockey.com](https://www.deephockey.com)** (for example: `Tracking data via DeepHockeyVision — Marc Stogaitis at DeepHockey.com`). When featuring specific community-contributed games, you are also encouraged to credit the contributor handle listed in `catalog.json`.
+- **Non-affiliation:** DeepHockeyVision is an independent open-source project and is not affiliated with, endorsed by, or sponsored by the National Hockey League (NHL), the NHL Players' Association (NHLPA), or any broadcast network. All team names, player names, and marks belong to their respective rights holders.
+- **User & contributor responsibility:** This dataset contains only processed, video-free tracking outputs (Parquet and JSON)—never raw broadcast video. Contributors are solely responsible for ensuring that any submitted game bundle was generated from a lawfully obtained recording, and users are responsible for complying with applicable laws and terms of use when using this dataset.
 
 ```bibtex
 @dataset{deephockeyvision_community_dataset,

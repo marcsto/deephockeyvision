@@ -8,7 +8,10 @@ DeepHockeyVision turns recorded NHL broadcast video into rink-coordinate trackin
 
 - **Package & CLI:** `deephockeyvision` (`src/deephockeyvision/cli.py`, invoked via `deephockeyvision <command>` or `python -m deephockeyvision <command>`).
 - **Code license:** Apache-2.0 (`LICENSE`, `NOTICE`).
+- **Model weights license:** Apache-2.0 (inference-only checkpoints, tree ensembles, and per-arena camera calibrations).
 - **Community dataset license:** CC BY 4.0 (processed Parquet/JSON bundles only — never raw video).
+- **Non-affiliation:** Independent open-source project, not affiliated with or endorsed by the NHL, NHLPA, or any broadcast network; users supply their own lawfully obtained recordings.
+- **Key references:** [Data Schema (`SCHEMA.md`)](src/deephockeyvision/bundle/SCHEMA.md) · [Model Suite (`docs/models.md`)](docs/models.md) · [Contributing Games (`docs/contributing-games.md`)](docs/contributing-games.md) · [Benchmarks](https://www.deephockey.com/metrics/) · [Dataset Explorer](https://www.deephockey.com/dataset/) · [3D Replay Studio](https://www.deephockey.com/replay/).
 
 ## Attribution Request
 
@@ -28,7 +31,7 @@ When generating visualizations, charts, reports, articles, social media graphics
 - `src/deephockeyvision/puck/` — Base puck detector (`DeepHockeyVision-Puck`), tracker, and hidden-puck scene/occupancy model (`DeepHockeyVision-PuckScene`).
 - `src/deephockeyvision/puck_entity/` — Space-time entity puck transformer, 3D airborne trajectory refiner, ownership/control, passes, shots, and turnovers (`DeepHockeyVision-EntityPuck`).
 - `src/deephockeyvision/possession/`, `events/`, `metrics/` — Possession decoding, zone entries/exits, zone time, and game summary products (`DeepHockeyVision-Analytics`).
-- `src/deephockeyvision/bundle/` — Portable schema `0.6.0` exporter (`export.py`), data-only validator (`validate.py`), coordinate transforms (`coords.py`), local NHL shift/play-by-play join (`local_enrichment.py`), local dataset workflow (`dataset.py`), and Hugging Face dataset PR adapter (`hf_dataset.py`).
+- `src/deephockeyvision/bundle/` — Portable schema `0.6.0` exporter (`export.py`), data-only validator (`validate.py`), coordinate transforms (`coords.py`), local NHL shift/play-by-play join (`nhl.py`), local dataset workflow (`dataset.py`), Hugging Face dataset PR adapter (`hf_dataset.py`), and complete data dictionary (`SCHEMA.md`).
 - `src/deephockeyvision/visualization/` — Browser rink + broadcast bundle viewer (`view --bundle <dir> [--video <recording>]`).
 - `tests/` — CPU-only synthetic unit test suite (runs without recordings or GPUs).
 
