@@ -118,15 +118,21 @@ def test_selector_alias_names_the_committed_file():
     from deephockeyvision.puck.prior_inferred_pass import (
         DEFAULT_SELECTOR, SELECTOR_SHA256_ALIASES, selector_identity)
 
-    sha = hashlib.sha256((REPO / DEFAULT_SELECTOR).read_bytes()).hexdigest()
+    assert selector_identity("other") == "other"
+    path = Path(DEFAULT_SELECTOR)
+    if not path.is_file():
+        pytest.skip("model weights not installed (run `deephockeyvision models --download`)")
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
     assert sha in SELECTOR_SHA256_ALIASES  # re-converting the file needs a new alias
     assert selector_identity(sha) == SELECTOR_SHA256_ALIASES[sha]
-    assert selector_identity("other") == "other"
 
 
 def test_production_typing_payload_loads():
-    from deephockeyvision.events.entry_typing_registry import load_production_typing, type_from_features
+    from deephockeyvision.events.entry_typing_registry import (
+        PRODUCTION_TYPING_PATH, load_production_typing, type_from_features)
 
+    if not Path(PRODUCTION_TYPING_PATH).is_file():
+        pytest.skip("model weights not installed (run `deephockeyvision models --download`)")
     payload = load_production_typing()
     assert payload["version"] == "entry_typing_v002"
     for stage, entry in payload["stages"].items():

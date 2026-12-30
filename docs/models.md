@@ -138,7 +138,7 @@ These third-party models are downloaded automatically from their upstream hosts 
   deephockeyvision check
   ```
 - **Model location:** Defaults to `~/DeepHockeyVision/models` (or `<data_root>/models`). Override with `DEEPHOCKEYVISION_MODELS=/path/to/models`.
-- **Versioning contract:** Major versions indicate a new method generation or breaking output format; minor versions indicate new weights or compatible accuracy improvements; patch versions preserve outputs. Every exported bundle records exact per-stage versions and SHA-256 weight digests in `manifest.json`.
+- **Versioning contract:** Major versions indicate a new method generation or breaking output format; minor versions indicate new weights or compatible accuracy improvements; patch versions preserve outputs. Newly exported bundles record per-stage versions and SHA-256 weight digests in `manifest.json` (some earlier seed games in the community dataset have partial historical provenance or `null` 3D `z_ft` heights, surfaced in `manifest.json["warnings"]`).
 - **Hardware & determinism:** Tested on Windows and Linux NVIDIA GPUs (CUDA, typically `<5 GB` peak VRAM per stage) and Apple Silicon Macs (MPS). Small numerical differences exist across GPU architectures and OS video decoders (BT.601 on Windows vs. BT.709 on Linux), so run A/B model comparisons on a single machine.
 
 ---

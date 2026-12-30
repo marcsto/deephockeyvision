@@ -208,16 +208,17 @@ def test_registered_production_pre_shot_checkpoints_load_cleanly() -> None:
         production_pre_shot_sha256,
     )
 
+    assert PRODUCTION_PRE_SHOT_VERSION == "pre_shot_v001"
     ckpts = production_pre_shot_checkpoints()
     assert len(ckpts) == 2
-    assert all(p.is_file() for p in ckpts)
+    if not all(p.is_file() for p in ckpts):
+        pytest.skip("model weights not installed (run `deephockeyvision models --download`)")
     sha = production_pre_shot_sha256()
     assert isinstance(sha, str) and len(sha) == 64
     heads = load_production_pre_shot_heads("cpu")
     assert len(heads) == 2
     for h in heads:
         assert all(torch.isfinite(p).all() for p in h.parameters())
-    assert PRODUCTION_PRE_SHOT_VERSION == "pre_shot_v001"
 
 
 def test_game_shots_session_live_wiring_and_v008_provenance(monkeypatch) -> None:
@@ -316,6 +317,7 @@ def test_game_shots_session_live_wiring_and_v008_provenance(monkeypatch) -> None
         }
 
     monkeypatch.setattr(gs, "query_pre_shot_ensemble", _fake_query_pre_shot)
+    monkeypatch.setattr(gs, "production_pre_shot_sha256", lambda: "sha_preshot_test")
     monkeypatch.setattr(gs, "_traj3d_from_pdoc", lambda pdoc: (_ for _ in ()).throw(AssertionError("should use live traj3d")))
 
     fake_ctrl = [object()]

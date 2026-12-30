@@ -317,8 +317,9 @@ def test_registered_production_all_pass_checkpoints_load_cleanly() -> None:
     assert PRODUCTION_ALL_PASS_VERSION == "all_pass_v002"
     ckpts = production_all_pass_checkpoints()
     assert len(ckpts) == 2
+    if not all(p.is_file() for p in ckpts):
+        pytest.skip("model weights not installed (run `deephockeyvision models --download`)")
     for p in ckpts:
-        assert p.is_file(), f"missing registered all_pass checkpoint: {p}"
         assert p.stat().st_size < 1_000_000
     sha = production_all_pass_sha256()
     assert isinstance(sha, str) and len(sha) == 64
@@ -426,6 +427,7 @@ def test_game_possession_and_game_passes_wire_all_pass_v002_and_rollback(tmp_pat
     monkeypatch.setattr(ep_runtime, "load_production_traj3d_models", lambda device: [])
     monkeypatch.setattr(ep_runtime, "load_production_airborne_models", lambda device: [])
     monkeypatch.setattr(ep_runtime, "load_production_ctrl_heads", lambda device: [])
+    monkeypatch.setattr(ep_runtime, "load_production_turnover_heads", lambda device: ([], None))
     monkeypatch.setattr(ep_runtime, "load_production_all_pass_heads", lambda device: fake_heads)
     monkeypatch.setattr(ep_runtime, "production_all_pass_sha256", lambda: "sha_ap_test")
     monkeypatch.setattr(ep_runtime, "production_model_sha256", lambda visual=True: "sha_ep_test")

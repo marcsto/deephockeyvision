@@ -31,16 +31,16 @@ Community game bundles are uploaded as Hugging Face Dataset Pull Requests—no f
 # 1. Check which games or teams need coverage
 deephockeyvision hub catalog --repo marcsto/deephockeyvision-games --team MTL --season 2026
 
-# 2. Run the full pipeline on your local recording (clock OCR runs automatically if needed)
-deephockeyvision run --game-id 2026020573 --video /path/to/recording.mp4
+# 2. Run the full pipeline on your local recording (requires PaddlePaddle + `pip install -e ".[clock]"` when no clock DB exists)
+deephockeyvision run --game-id 2026020058 --video /path/to/recording.mp4
 
 # 3. Export the portable schema 0.6.0 bundle and validate locally
-deephockeyvision export --game-id 2026020573 --out ./games
-deephockeyvision validate ./games/2026020573/runs/<run_id>
+deephockeyvision export --game-id 2026020058 --out ./games
+deephockeyvision validate ./games/2026020058/runs/<run_id>
 
-# 4. Submit as a Hugging Face Dataset Pull Request (requires `huggingface-cli login` or HF_TOKEN)
+# 4. Submit as a Hugging Face Dataset Pull Request (requires `hf auth login` or HF_TOKEN)
 deephockeyvision hub submit --repo marcsto/deephockeyvision-games \
-  --bundle ./games/2026020573/runs/<run_id> --contributor <your_handle>
+  --bundle ./games/2026020058/runs/<run_id> --contributor <your_handle>
 ```
 
 ### What happens after submission?
@@ -53,13 +53,14 @@ deephockeyvision hub submit --repo marcsto/deephockeyvision-games \
 
 ```bash
 # Download the preferred verified run and verify every file's SHA-256
-deephockeyvision hub download --repo marcsto/deephockeyvision-games --game-id 2026020573 --out ./games
+# (the command prints the exact downloaded run directory path)
+deephockeyvision hub download --repo marcsto/deephockeyvision-games --game-id 2026020058 --out ./games
 
 # Include runs still awaiting Stage-2 verification
-deephockeyvision hub download --repo marcsto/deephockeyvision-games --game-id 2026020573 --out ./games --allow-unverified
+deephockeyvision hub download --repo marcsto/deephockeyvision-games --game-id 2026020058 --out ./games --allow-unverified
 
 # Open in the browser viewer (pass --video only if you also have the matching recording)
-deephockeyvision view --bundle ./games/2026020573/runs/<run_id>
+deephockeyvision view --bundle ./games/2026020058/runs/20261229_v060
 ```
 
 ---
@@ -106,7 +107,7 @@ deephockeyvision view --bundle <run_dir>
 After exporting or downloading a bundle, you can enrich it locally with official NHL shift charts and play-by-play events. Point `--bundle` at the directory containing `manifest.json` and choose a fresh `--out` directory outside the immutable bundle:
 
 ```bash
-deephockeyvision nhl --bundle ./games/2026020573/runs/<run_id> --out ./joined/2026020573
+deephockeyvision nhl --bundle ./games/2026020058/runs/20261229_v060 --out ./joined/2026020058
 ```
 
 The command fetches both NHL feeds for that `game_id`, saves the raw responses locally (never inside the contributed bundle), and writes:

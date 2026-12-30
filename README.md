@@ -34,7 +34,7 @@
 *45-second walkthrough of the full pipeline — broadcast video → camera solve & 3D rink wireframe → player GroundPoint & identity → hidden-puck belief & 3D airborne trajectory → pure video-free tactical data.*
 
 - Explore interactive 3D reconstructions built directly from these Parquet bundles in the **[DeepHockey 3D Replay Studio](https://www.deephockey.com/replay/)**.
-- Browse 32-team coverage and stream 2D game replays in the **[DeepHockey Dataset Explorer](https://www.deephockey.com/dataset/)**.
+- Browse the initial 77-game seed (30 NHL teams) and stream 2D game replays in the **[DeepHockey Dataset Explorer](https://www.deephockey.com/dataset/)**.
 
 ---
 
@@ -60,16 +60,18 @@ Every stage is benchmarked against held-out tracking reference data and audited 
 Download verified, video-free NHL game bundles (`~18–25 MB` each, Parquet + JSON, CC BY 4.0) from [`marcsto/deephockeyvision-games`](https://huggingface.co/datasets/marcsto/deephockeyvision-games):
 
 ```bash
+git clone https://github.com/marcsto/deephockeyvision.git
+cd deephockeyvision
 pip install -e .
 
 # Browse available games by team or season
 deephockeyvision hub catalog --repo marcsto/deephockeyvision-games --team MTL --season 2026
 
-# Download one verified game run (checks every file's SHA-256)
-deephockeyvision hub download --repo marcsto/deephockeyvision-games --game-id 2026020573 --out ./games
+# Download one verified game run (verifies every file's SHA-256 and prints the run directory)
+deephockeyvision hub download --repo marcsto/deephockeyvision-games --game-id 2026020058 --out ./games
 
 # Open the interactive browser rink viewer (no video required)
-deephockeyvision view --bundle ./games/2026020573/runs/<run_id>
+deephockeyvision view --bundle ./games/2026020058/runs/20261229_v060
 ```
 
 Or query Parquet tables directly in Python without installing the full pipeline:
@@ -78,18 +80,20 @@ Or query Parquet tables directly in Python without installing the full pipeline:
 from pathlib import Path
 import pyarrow.parquet as pq
 
-run = Path("games/2026020573/runs/<run_id>")
+run = Path("games/2026020058/runs/20261229_v060")
 shots = pq.read_table(run / "shots.parquet", filters=[("has_pre_shot_pass", "=", True)])
 print(shots.select(["shooter_id", "passer_id", "pass_origin_x_ft", "pass_origin_y_ft", "is_goal"]))
 ```
 
 ### 2. Process a Local Broadcast Recording (GPU)
 
-Requirements: **Python 3.11+**, `ffmpeg` on `PATH`, and an NVIDIA GPU on Windows or Linux (tested setup; Apple Silicon Macs also work—an M5 Pro processes a full game in ~4.5 hours).
+Requirements: **Python 3.11+**, an accelerator build of **PyTorch** (CUDA on Windows/Linux NVIDIA GPUs, or Apple Silicon MPS — an M5 Pro processes a full game in ~4.5 hours), **`ffmpeg`** on `PATH`, and **PaddlePaddle + the `clock` extra** when processing raw video without an existing clock database.
 
 ```bash
-pip install -e .            # core inference pipeline & viewer
-pip install -e ".[clock]"   # optional broadcast game-clock OCR (install PaddlePaddle first)
+git clone https://github.com/marcsto/deephockeyvision.git
+cd deephockeyvision
+pip install -e .            # core inference pipeline & viewer (install GPU PyTorch first if needed)
+pip install -e ".[clock]"   # required for raw-video clock OCR (install PaddlePaddle first)
 
 deephockeyvision models --download # download and SHA-256 verify all model weights (~441 MB)
 deephockeyvision check             # verify device, ffmpeg, models, and a synthetic pass
@@ -169,6 +173,7 @@ All nine custom `DeepHockeyVision-*` model packs load with safe `weights_only=Tr
 
 - **Complete field-by-field data dictionary:** [`src/deephockeyvision/bundle/SCHEMA.md`](src/deephockeyvision/bundle/SCHEMA.md)
 - **Coordinate system:** Feet from center ice on NHL play-by-play axes (`x_ft ∈ [-100, 100]`, blue lines at `±25`, goal lines at `±89`; `y_ft ∈ [-42.5, 42.5]`; `z_ft ≥ 0` above ice). Check `roster.json["periods"]` (`home_attacks` / `away_attacks`) before attack-normalizing.
+- **Initial dataset seed notes:** Launch coverage includes **77 games across 30 NHL teams** (36 from 2025–26, 41 from 2026–27; Calgary and Seattle are not yet included). 3D puck height (`z_ft`) is populated on newer runs (**32/77** seed games) and `null` on earlier runs; check `manifest.json["warnings"]` for non-blocking historical provenance notices.
 - **Pass caveat:** `passes.parquet` (all-play) and `shots.parquet` (`has_pre_shot_pass`) are decoded by independent heads—do not add them together when counting total passes.
 - **Local NHL shift & play-by-play join:** Run `deephockeyvision nhl --bundle <run_dir> --out <joined_dir>` to produce `shifts.parquet`, `players_with_shifts.parquet`, and `plays.parquet` locally without altering the immutable bundle.
 

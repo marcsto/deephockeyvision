@@ -148,7 +148,7 @@ Dense time-series tables (`players.parquet`, `puck.parquet`, `ownership.parquet`
 deephockeyvision hub catalog --repo <org>/<dataset> --team MTL --season 2026
 
 # Download one verified game run and verify all SHA-256 digests
-deephockeyvision hub download --repo <org>/<dataset> --game-id 2026020573 --out ./games
+deephockeyvision hub download --repo <org>/<dataset> --game-id 2026020058 --out ./games
 ```
 
 Pass `--allow-unverified` to `download` if you also want runs still awaiting Stage-2 verification.
@@ -163,7 +163,7 @@ from huggingface_hub import hf_hub_download
 REPO = "<org>/<dataset>"
 
 catalog = json.load(open(hf_hub_download(REPO, "catalog.json", repo_type="dataset")))
-game = catalog["games"]["2026020573"]
+game = catalog["games"]["2026020058"]
 run_path = next(r["path"] for r in game["runs"] if r["run_id"] == game["preferred_run"])
 
 shots_file = hf_hub_download(REPO, f"{run_path}/shots.parquet", repo_type="dataset")
@@ -176,6 +176,9 @@ print(shots.select(["event_id", "shooter_id", "passer_id", "lateral_dy_ft", "is_
 ## Verification & Quality
 
 Newly contributed runs pass automated Stage-1 structural validation (file integrity, schema types, monotonic timestamps, rink bounds, no local paths or media) and enter `catalog.json` as `unverified`. Asynchronous Stage-2 verification evaluates each run against reference goal sequences and records aggregate metrics in `verification.json` (`overall_accuracy_pct`, `player_pos_median_err_ft`, `player_pos_within_2ft_pct`, `player_id_accuracy_pct`, `puck_within_2ft_pct`, `puck_within_4ft_pct`, `timing_offset_sec`). Always inspect `manifest.json["warnings"]` and `verification.json` before combining runs across seasons or pipeline versions.
+
+- **Initial seed coverage:** **77 games across 30 NHL teams** (36 from 2025–26, 41 from 2026–27; Calgary and Seattle are not yet included; 76 `verified`, 1 `partial` 0–0 shootout game `2026020075`).
+- **3D puck heights & historical provenance:** `puck.parquet["z_ft"]` is populated on newer runs (**32/77** seed games) and `null` on earlier runs. Earlier seed runs may also carry non-blocking provenance notices in `manifest.json["warnings"]` (verification measures tracking accuracy and does not require complete legacy metadata).
 
 ---
 

@@ -4,10 +4,15 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 from deephockeyvision import model_registry as reg
 
 
 def test_the_release_verifies_in_this_checkout():
+    root = reg.models_dir()
+    if not root.is_dir() or not any(root.iterdir()):
+        pytest.skip("model weights not installed (run `deephockeyvision models --download`)")
     assert reg.verify() == []
 
 

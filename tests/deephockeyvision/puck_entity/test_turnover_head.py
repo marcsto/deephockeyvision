@@ -338,7 +338,12 @@ def test_preserve_observation_gap_across_tile_and_shift():
 
 
 def test_locked_turnover_ensemble_matches_direct_decode():
+    import pytest
+    from deephockeyvision.model_registry import TURNOVER_FILES, models_dir
     from deephockeyvision.puck_entity.runtime import load_production_turnover_heads, refine_segment_turnovers
+
+    if not all((models_dir() / rel).is_file() for rel in TURNOVER_FILES):
+        pytest.skip("model weights not installed (run `deephockeyvision models --download`)")
 
     heads, sha = load_production_turnover_heads("cpu")
     assert len(heads) == 2 and len(sha) == 64
