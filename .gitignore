@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+# model files are release attachments, never commits
+*.pt
+*.npz
+*.safetensors
+# machine settings (paths on this computer)
+deephockeyvision.settings.json

@@ -1,0 +1,1 @@
+"""Detection pre-run adapters."""

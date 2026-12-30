@@ -1,0 +1,18 @@
+DeepHockeyVision
+Copyright 2026 DeepHockey
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It downloads and runs the following third-party models, which are not
+included in this repository and keep their own licences:
+
+- RT-DETRv2 (PekingU/rtdetr_v2_r50vd, Apache-2.0), the person detector,
+  run through Hugging Face Transformers (Apache-2.0).
+- DINOv2-Small-Reg4 (timm/vit_small_patch14_reg4_dinov2.lvd142m, Apache-2.0),
+  the vision backbone architecture used by DeepHockeyVision-EntityPuck via
+  timm (Apache-2.0).
+- PaddleOCR PP-OCRv5 text detection and recognition (Apache-2.0), the
+  broadcast game-clock reader (optional `clock` extra).
+
+The DeepHockeyVision model weights are distributed separately, with their
+own licence terms stated where they are published.

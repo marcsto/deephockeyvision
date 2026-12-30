@@ -1,0 +1,55 @@
+# Stage-1 Automated Structural Validator & Auto-Merger for Hugging Face Dataset PRs
+#
+# Runs pure data-only schema/checksum/coverage validation on open HF Dataset PRs
+# (no pickle loading, no contributor code execution, no private truth data).
+# Valid bundles auto-merge immediately as `unverified` so users can browse and
+# download them without waiting for asynchronous Stage-2 verification.
+#
+# Setup in the public GitHub repository:
+#   1. Set repository variable `HF_DATASET_REPO` (e.g. `marcsto/deephockeyvision-games`).
+#   2. Set repository secret `HF_BOT_TOKEN` (HF write token for merging PRs & updating catalog.json).
+#   3. Optionally point a Hugging Face Repository Webhook (on PR events) at GitHub
+#      `repository_dispatch` (`event_type: hf-pr`) for instant (<1 min) auto-merge.
+
+name: Validate & Auto-Merge Dataset PRs
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      pr_num:
+        description: "Optional specific HF PR number (leave blank to sweep all open PRs)"
+        required: false
+        default: ""
+  repository_dispatch:
+    types: [hf-pr]
+
+concurrency:
+  group: hf-dataset-pr-validator
+  cancel-in-progress: false
+
+jobs:
+  validate-and-merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install lightweight bundle validator
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-deps .
+          pip install pyarrow numpy huggingface_hub
+      - name: Validate & auto-merge open HF dataset PRs
+        env:
+          DEEPHOCKEYVISION_HF_DATASET: ${{ vars.HF_DATASET_REPO }}
+          HF_TOKEN: ${{ secrets.HF_BOT_TOKEN }}
+        run: |
+          if [ -n "${{ github.event.inputs.pr_num }}" ]; then
+            python -m deephockeyvision hub validate-pr --pr "${{ github.event.inputs.pr_num }}" --auto-merge
+          else
+            python -m deephockeyvision hub validate-open --auto-merge
+          fi
