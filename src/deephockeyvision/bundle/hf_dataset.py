@@ -70,7 +70,7 @@ Each processed game includes frame-level player trajectories, identified NHL ros
 
 > **Complete field-by-field data dictionary:** See [`SCHEMA.md`](SCHEMA.md) for every column, Arrow type, unit, nullability rule, enum vocabulary, and JSON key across all 13 bundle files plus `catalog.json` and `verification.json`.
 >
-> **Links:** [Benchmarks & Metrics (DeepHockey.com)](https://www.deephockey.com/metrics/) · [Interactive Dataset Explorer](https://www.deephockey.com/dataset/) · [Code & Pipeline (GitHub)](https://github.com/marcsto/deephockeyvision) · [Model Weights (Hugging Face)](https://huggingface.co/marcsto/deephockeyvision-models)
+> **Links:** [Benchmarks & Metrics (DeepHockey.com)](https://www.deephockey.com/metrics/) · [Interactive Dataset Explorer](https://www.deephockey.com/dataset/) · [Code & Pipeline (GitHub)](https://github.com/marcsto/deephockeyvision) · [Model Weights (Hugging Face)](https://huggingface.co/marcsto/deephockeyvision-models) · [X / Twitter (@marcsto)](https://x.com/marcsto)
 
 ---
 
@@ -194,6 +194,7 @@ Newly contributed runs pass automated Stage-1 structural validation (file integr
 
 - **License:** This dataset is licensed under **CC-BY-4.0** (Creative Commons Attribution 4.0 International). The DeepHockeyVision inference code and model weights are licensed separately under **Apache-2.0**.
 - **Attribution:** If you use this dataset in a paper, article, visualization, social media post, or project, please credit **Marc Stogaitis at [DeepHockey.com](https://www.deephockey.com)** (for example: `Tracking data via DeepHockeyVision — Marc Stogaitis at DeepHockey.com`). When featuring specific community-contributed games, you are also encouraged to credit the contributor handle listed in `catalog.json`.
+- **Follow:** Follow project updates and hockey tracking breakdowns on X / Twitter at [@marcsto](https://x.com/marcsto).
 - **Non-affiliation:** DeepHockeyVision is an independent open-source project and is not affiliated with, endorsed by, or sponsored by the National Hockey League (NHL), the NHL Players' Association (NHLPA), or any broadcast network. All team names, player names, and marks belong to their respective rights holders.
 - **User & contributor responsibility:** This dataset contains only processed, video-free tracking outputs (Parquet and JSON)—never raw broadcast video. Contributors are solely responsible for ensuring that any submitted game bundle was generated from a lawfully obtained recording, and users are responsible for complying with applicable laws and terms of use when using this dataset.
 

@@ -15,7 +15,8 @@
 [Hugging Face Dataset](https://huggingface.co/datasets/marcsto/deephockeyvision-games) ·
 [Model Weights](https://huggingface.co/marcsto/deephockeyvision-models) ·
 [Model Suite](docs/models.md) ·
-[Data Schema](src/deephockeyvision/bundle/SCHEMA.md)
+[Data Schema](src/deephockeyvision/bundle/SCHEMA.md) ·
+[X / Twitter (@marcsto)](https://x.com/marcsto)
 
 </div>
 
@@ -274,6 +275,7 @@ If you use DeepHockeyVision or data from the community game dataset in a paper,
 article, visualization, social media post, or project, please credit
 **Marc Stogaitis at [DeepHockey.com](https://www.deephockey.com)** (for example:
 `Tracking data via DeepHockeyVision — Marc Stogaitis at DeepHockey.com`).
+You can also follow project updates and hockey tracking breakdowns on X / Twitter at **[@marcsto](https://x.com/marcsto)**.
 
 This is a polite community request alongside the licenses below, not an
 additional legal restriction. GitHub also provides a **Cite this repository**
