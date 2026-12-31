@@ -46,7 +46,7 @@ deephockeyvision hub submit --repo marcsto/deephockeyvision-games \
 ### What happens after submission?
 
 1. **Local preflight:** `hub submit` runs `validate` locally before uploading anything, checking schema types, SHA-256 digests, monotonic timestamps, rink bounds, and minimum camera coverage (`>= 50%`).
-2. **Automated Stage-1 PR merge:** A GitHub Actions workflow validates the PR strictly as data (no code execution or pickle loading) and auto-merges valid runs into `catalog.json` as `unverified`, making the game downloadable immediately with `--allow-unverified`.
+2. **Automated Stage-1 PR merge:** A GitHub Actions workflow checks open PRs on a 15-minute schedule. It validates the submitted files as data without executing contributor code or loading pickles. Valid runs enter `catalog.json` as `unverified` and can be downloaded with `--allow-unverified`.
 3. **Asynchronous Stage-2 verification:** Reference accuracy checks run asynchronously and publish neutral aggregate scores to `verification.json`, upgrading passing runs to `verified` and crediting your Hugging Face handle on the [Dataset Explorer](https://www.deephockey.com/dataset/) leaderboard.
 
 ### Downloading games

@@ -23,9 +23,9 @@
 
 ## Why DeepHockeyVision?
 
-Public hockey analytics has historically been limited to box scores and NHL **play-by-play (PBP)** logs—discrete snapshots recorded only when a shot, hit, penalty, or faceoff happens. Those logs can tell you *who* took a shot and roughly *where* they stood, but everything that created the chance is invisible: how the play entered the zone, where all 10 skaters and both goalies were positioned, whether a cross-ice pass forced the goalie to slide, and how tightly defenders closed down the lane.
+Public hockey analytics has historically been limited to box scores and NHL **play-by-play (PBP)** logs—discrete snapshots recorded only when a shot, hit, penalty, or faceoff happens. Those logs can tell you *who* took a shot and roughly *where* they stood, but everything that created the chance is invisible: how the play entered the zone, where the players and goalie were positioned, who controlled the puck and for how long, whether a cross-ice pass forced the goalie to slide, and how tightly defenders closed down the lane.
 
-**DeepHockeyVision** bridges that gap using computer vision on standard broadcast video. By analyzing video frames directly, the pipeline reconstructs continuous on-ice coordinates for every skater and the puck, identifies each player on the ice, and derives higher-level hockey events (possession, passes, pre-shot setups, zone entries/exits, and turnovers) in a clean, video-free Parquet format.
+**DeepHockeyVision** bridges that gap using computer vision on standard broadcast video. By analyzing video frames directly, the inference pipeline estimates on-ice coordinates for visible players and the puck, matches players to the roster when possible, and derives hockey stats and events (player- and team-level possession time, passes, pre-shot setups, zone entries/exits, and turnovers) in video-free Parquet files.
 
 **A community effort:** Processing an entire NHL season on a single machine takes thousands of GPU hours, so DeepHockeyVision is built around a **shared open community dataset** ([`marcsto/deephockeyvision-games`](https://huggingface.co/datasets/marcsto/deephockeyvision-games), **CC BY 4.0**). Anyone with a GPU (or Apple Silicon Mac) and local NHL recordings can run the pipeline and contribute validated, video-free game bundles—working together to build open full-season tracking data for researchers, analysts, and fans.
 
@@ -36,13 +36,7 @@ Public hockey analytics has historically been limited to box scores and NHL **pl
 
 ## Showcase
 
-<!--
-  HOW TO EMBED THE LAUNCH VIDEO ON GITHUB:
-  1. Open any Issue or PR comment box on GitHub.
-  2. Drag and drop the <10 MB web copy (deephockeyvision_launch_showcase_github.mp4) into the editor.
-  3. Paste the generated https://github.com/user-attachments/assets/<uuid> URL on its own line below.
-  GitHub automatically renders a native inline HTML5 video player.
--->
+[Watch the 45-second walkthrough](https://www.deephockey.com/articles/open-sourcing-deephockeyvision.html) · [Browse game reports](https://www.deephockey.com/games/) · [Compare teams](https://www.deephockey.com/teams/)
 
 *45-second walkthrough of the full pipeline — broadcast video → camera solve & 3D rink wireframe → player GroundPoint & identity → hidden-puck belief & 3D airborne trajectory → pure video-free tactical data.*
 
@@ -59,8 +53,8 @@ Every stage is benchmarked against held-out tracking reference data and audited 
 | Metric | Current Performance | What It Means on the Ice |
 | --- | --- | --- |
 | **Player Ice Position** | **6.0 in** median error (`7.1 in` full games · `12.8 in` p90) | Within ~half a skate blade of true `(x, y)` ice coordinates |
-| **Player Identification** | **96.8%** named (`0.0%` median wrong names · `99.4%` team) | Nearly every visible skater matched to the exact NHL roster ID |
-| **30 Hz Tracked Puck** | **70.7%** within 2 ft (`89.6%` precision · `0.37%` >10 ft errors) | High-precision 3D & temporal puck tracking; abstains when the puck is off-screen or not visible rather than hallucinating |
+| **Player Identification** | **96.8%** named (`0.0%` median wrong names · `99.4%` team) | Most visible skaters receive a roster identity. Some remain unidentified. |
+| **30 Hz Tracked Puck** | **70.7%** within 2 ft (`89.6%` precision · `0.37%` >10 ft errors) | The tracker can leave gaps when the puck disappears from view. |
 | **Continuous 10 Hz Puck** | **89.4%** within 6 ft (`96.4%` full games · `86.0%` hidden-only) | Follows the play within one stick-length even when the puck isn't visible (like through scrums & board occlusions) |
 | **Possession & Ownership** | **85.1%** right-call (`90.4%` full games · `98.9%` control precision) | Accurately separates controlled carries, loose battles, and turnovers |
 | **Passes & Shot Setups** | **83.1%** Pre-Shot Pass F1 score · **76.1%** All-Play Pass F1 score | Pinpoints passer, receiver, and release spot within ~1 ft median error |
@@ -249,7 +243,7 @@ A 3-inch black puck moving at 90 mph disappears behind boards, skates, and scrum
 
 - **Complete field-by-field data dictionary:** [`src/deephockeyvision/bundle/SCHEMA.md`](src/deephockeyvision/bundle/SCHEMA.md)
 - **Coordinate system:** Feet from center ice on NHL play-by-play axes (`x_ft ∈ [-100, 100]`, blue lines at `±25`, goal lines at `±89`; `y_ft ∈ [-42.5, 42.5]`; `z_ft ≥ 0` above ice). Check `roster.json["periods"]` (`home_attacks` / `away_attacks`) before attack-normalizing.
-- **Initial dataset seed notes:** Launch coverage includes **77 games across 30 NHL teams** (36 from 2025–26, 41 from 2026–27; Calgary and Seattle are not yet included). 3D puck height (`z_ft`) is populated on newer runs (**32/77** seed games) and `null` on earlier runs; check `manifest.json["warnings"]` for non-blocking historical provenance notices.
+- **Initial dataset seed notes:** Launch coverage includes **77 games across 30 NHL teams** (36 from 2025–26, 41 from 2026–27; Calgary and Seattle are not yet included). 76 games passed verification. Game `2026020075` is marked `partial` because there were no goals before the shootout to evaluate. 3D puck height (`z_ft`) is populated on newer runs (**32/77** seed games) and `null` on earlier runs; check `manifest.json["warnings"]` for non-blocking historical provenance notices.
 - **Pass caveat:** `passes.parquet` (all-play) and `shots.parquet` (`has_pre_shot_pass`) are decoded by independent heads—do not add them together when counting total passes.
 - **Local NHL shift & play-by-play join:** Run `deephockeyvision nhl --bundle <run_dir> --out <joined_dir>` to produce `shifts.parquet`, `players_with_shifts.parquet`, and `plays.parquet` locally without altering the immutable bundle.
 
