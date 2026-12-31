@@ -74,6 +74,12 @@ Each processed game includes frame-level player trajectories, identified NHL ros
 
 ---
 
+## Why This Dataset?
+
+Traditional public hockey data only records discrete **play-by-play (PBP)** events (shots, hits, penalties, faceoffs)—leaving everything between events invisible. This dataset pairs open-source computer vision with a **community-driven effort** to build continuous, video-free NHL optical tracking across full seasons: anyone with a GPU (or Apple Silicon Mac) and local recordings can process games with DeepHockeyVision and contribute validated CC BY 4.0 Parquet bundles. Support for non-NHL games (junior, college, European, and youth/rec leagues) is also planned for future releases.
+
+---
+
 ## Tracking Accuracy at a Glance
 
 See interactive charts, six-month evolution, stage-by-stage metrics, and evaluation methodology at **[deephockey.com/metrics](https://www.deephockey.com/metrics/)** (`p90` = 90th-percentile error; `F1 score` = harmonic mean of precision and recall):
@@ -105,7 +111,7 @@ A game may have multiple runs under `games/<game_id>/runs/`. Use `catalog.json` 
 
 ## What Each Bundle Contains
 
-Each game run (`~18–25 MB`) contains **4 JSON files** and **9 Parquet tables**:
+Each game is split into **segments**—contiguous stretches of live play between whistles (from a faceoff drop until the next stoppage, typically 10–90 seconds; ~55–70 segments per full NHL game). Each game run (`~18–25 MB`) contains **4 JSON files** and **9 Parquet tables**:
 
 | File | Granularity / Rate | What It Contains |
 | --- | --- | --- |
@@ -117,11 +123,11 @@ Each game run (`~18–25 MB`) contains **4 JSON files** and **9 Parquet tables**
 | `tracks.parquet` | 1 row per track | Track metadata (`track_uid`, `segment`, `start_frame`, `end_frame`, `role`, `team_side`, NHL `player_id`, `name`, `sweater`, `is_goalie`, `identity_confidence`/`coverage`/`purity`). |
 | `puck.parquet` | Mixed *(1 row group/seg)* | Puck 2D/3D estimates (`x_ft`, `y_ft`, `z_ft` height above ice when available), velocity, and confidence separated by `state` (`tracked`, `coasted`, `inferred`). |
 | `ownership.parquet` | 10 Hz *(1 row group/seg)* | Decoded puck owner (`owner_*`), stricter puck controller (`control_*`), probabilities, `turnover_prob`, `non_broadcast`, and `control_head` flag. |
-| `passes.parquet` | 1 row per pass | All-play decoded completed passes: release/reception times, passer/receiver, origin/dest coords & `D`/`N`/`O` zones, distance, flight time, `speed_mph`, `receiver_hold_s`, tactical flags (`crosses_royal_road`, `to_slot`, `is_breakout`, etc.), and `confidence`. |
+| `passes.parquet` | 1 row per pass | All-play decoded completed passes: release/reception times, passer/receiver, origin/dest coords & Defensive (`D`), Neutral (`N`), and Offensive (`O`) zones, distance, flight time, `speed_mph`, `receiver_hold_s`, tactical flags (`crosses_royal_road`, `to_slot`, `is_breakout`, etc.), and `confidence`. |
 | `shots.parquet` | 1 row per shot attempt | All NHL shot attempts (`goal`, `shot-on-goal`, `missed-shot`, `blocked-shot`) with optical-tracking vs. play-by-play (PBP) coords, pre-shot pass geometry (`lateral_dy_ft`, `hold_time_s`, `is_one_timer`, `release_speed_tier`), defensive context (`nearest_def_ft`, `defenders_in_shot_lane`, `n_att_in_oz`, `n_def_in_oz`), and goalie positioning (`goalie_depth_ft`, `goalie_slide_ft`, `goalie_lateral_off_ft`). |
 | `camera.parquet` | ~15 Hz | Per-frame camera validity (`valid`, `valid_before_smoothing`, `interpolated`, `smoothed`), 3D camera pose (`fov_deg`, `roll_deg`, `camera_x/y/z_ft`, `target_x/y/ft`), and 3×3 `image <- rink_ft` homography (`h00`..`h22`). |
 | `events.parquet` | 1 row per event | Unified log of `zone_entry`, `zone_exit`, `turnover`, `uncertain_transfer`, and `possession` runs (`video_end_sec` for durations, `kind`/`status` vocabularies, blue-line crossing coordinates & `crossing_source`). |
-| `clock.parquet` | Variable (OCR ticks) | Broadcast scorebug OCR samples mapping `video_time_sec` to `(period, game_time_sec, period_clock_remaining_sec)`. |
+| `clock.parquet` | Variable (**optical character recognition (OCR)** ticks) | Broadcast scorebug OCR samples mapping `video_time_sec` to `(period, game_time_sec, period_clock_remaining_sec)`. |
 
 Dense time-series tables (`players.parquet`, `puck.parquet`, `ownership.parquet`) are stored with **one Zstd-compressed row group per segment**, allowing clients to stream single segments over HTTP Range requests.
 
