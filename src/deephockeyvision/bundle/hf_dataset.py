@@ -235,6 +235,7 @@ def _lookup_nhl_game_date(game_id: str) -> str | None:
 
         resp = requests.get(
             f"https://api-web.nhle.com/v1/gamecenter/{game_id}/play-by-play",
+            headers={"User-Agent": "DeepHockeyVision/0.1"},
             timeout=10,
         )
         if resp.status_code == 200:
@@ -242,6 +243,16 @@ def _lookup_nhl_game_date(game_id: str) -> str | None:
     except Exception:
         return None
     return None
+
+
+def _is_real_hf_client(api) -> bool:
+    if api is None:
+        return True
+    try:
+        from huggingface_hub import HfApi
+        return isinstance(api, HfApi)
+    except Exception:
+        return False
 
 
 def _now_utc() -> str:
@@ -786,7 +797,7 @@ def _append_merged_run_to_catalog(
         "runs": [],
     })
     resolved_date = _clean_game_date(game_date) or _clean_game_date(game.get("game_date"))
-    if resolved_date is None and api is None:
+    if resolved_date is None and _is_real_hf_client(api):
         resolved_date = _lookup_nhl_game_date(gid)
     if resolved_date:
         game["game_date"] = resolved_date
