@@ -1,20 +1,27 @@
 # DeepHockeyVision Model Suite
 
-DeepHockeyVision combines **9 custom-trained model packs (~441 MB total across 33 files + per-arena camera calibrations)** with **3 permissive third-party models** to turn standard NHL broadcast video into frame-level optical tracking, player identities, 2D/3D puck trajectories, passes, shot context, and possession.
+DeepHockeyVision combines **9 custom-trained model packs (~441 MB total across 33 files + 2 per-arena camera calibration files)** with **3 permissive third-party models** to turn standard NHL broadcast video into frame-level optical tracking, player identities, 2D/3D puck trajectories, passes, shot context, and possession.
 
 > **Live benchmarks & evolution:** See interactive accuracy charts and stage-by-stage metrics at **[deephockey.com/metrics](https://www.deephockey.com/metrics/)**.
 >
-> **Integrity & safety:** Every PyTorch checkpoint loads strictly with `weights_only=True` (`model_io.load_checkpoint`), every tree ensemble ships in pickle-free `.npz` + JSON format, and `deephockeyvision models --verify` checks every file against its pinned SHA-256 in [`src/deephockeyvision/model_registry.py`](../src/deephockeyvision/model_registry.py).
+> **Integrity & safety:** Every PyTorch checkpoint loads strictly with `weights_only=True` (`model_io.load_checkpoint`), every tree ensemble ships in pickle-free `.npz` + JSON format, and `deephockeyvision models --verify` checks every file against its pinned SHA-256 checksum in [`src/deephockeyvision/model_registry.py`](../src/deephockeyvision/model_registry.py).
 
 ---
 
-## Architecture Overview
+## How the Models Fit Together
+
+Each game recording is first split into **segments**—contiguous stretches of live play between whistles (from a faceoff drop until the next stoppage, typically 10–90 seconds; ~55–70 segments per NHL game). For every segment, the pipeline runs in four logical groups:
+
+1. **Camera & Rink Registration** locates where the broadcast camera sits and where it is pointing so every video pixel maps to real-world `(x, y)` feet on the ice.
+2. **Player Detection, Ice Position & Identification** finds every person on screen, filters out officials and off-ice people, corrects bounding-box parallax lean to the true skate-on-ice contact point, and matches each skater to the NHL roster.
+3. **Puck Tracking, Hidden-Puck Inference & 3D Trajectory** combines a visible-disc detector, a whole-scene occlusion model, and a joint spatio-temporal model to reconstruct continuous 2D/3D puck motion, possession, passes, and turnovers.
+4. **Game Clock & Analytics** aligns video timestamps to official game clock time and classifies higher-level hockey events like controlled zone entries vs. dump-ins.
 
 ```mermaid
 flowchart TB
   subgraph S1["Stage 1 · Detection & Clock"]
     V["Broadcast Video"] --> DET["RT-DETRv2-R50 (3rd party)<br/>Exact-frame person boxes"]
-    V --> CLK["PP-OCRv5 (3rd party, optional)<br/>Broadcast scorebug clock"]
+    V --> CLK["PP-OCRv5 (3rd party, .[clock] extra)<br/>Broadcast scorebug clock → live-play segments"]
   end
 
   subgraph S2["Stage 2 · Camera & Rink Registration"]
@@ -25,18 +32,18 @@ flowchart TB
   subgraph S3["Stage 3 · Players, GroundPoint & Identity"]
     DET --> HAR["DeepHockeyVision-HomeAwayRef 1.0.0<br/>Dark / Light / Official / Off-ice"]
     DET & SOLV --> GP["DeepHockeyVision-GroundPoint 1.1.0<br/>3D pinhole ice-contact point"]
-    DET --> PL["DeepHockeyVision-Players 1.0.0<br/>Crop identity + appearance"]
+    DET --> PL["DeepHockeyVision-Players 1.0.0<br/>Appearance & gear identity"]
     DET --> NUM["DeepHockeyVision-Numbers 1.1.0<br/>Color-invariant jersey digits"]
     HAR & GP & PL & NUM --> TRK["Physical Tracking + Shift-Chart Assignment"]
   end
 
-  subgraph S4["Stage 4 · Puck Detection & Hidden-Puck Scene"]
-    V & SOLV --> PK["DeepHockeyVision-Puck 1.0.0<br/>3-frame calibrated detector + 30 Hz tracker"]
-    V & SOLV --> PS["DeepHockeyVision-PuckScene 1.0.0<br/>Full-scene occlusion belief map"]
+  subgraph S4["Stage 4 · Visible & Hidden Puck Clues"]
+    V & SOLV --> PK["DeepHockeyVision-Puck 1.0.0<br/>3-frame visible puck detector + 30 Hz tracker"]
+    V & SOLV --> PS["DeepHockeyVision-PuckScene 1.0.0<br/>Full-scene hidden-puck belief map"]
   end
 
   subgraph S5["Stage 5 · Joint Spatio-Temporal EntityPuck"]
-    TRK & PK & PS & V --> EP["DeepHockeyVision-EntityPuck 7.4.0<br/>5-ch DINOv2-S · Space-Time Transformer · PuckTrajNet3D<br/>Control/TO · Pre-Shot Pass · All-Play Pass · Turnover Refiners"]
+    TRK & PK & PS & V --> EP["DeepHockeyVision-EntityPuck 7.4.0<br/>5-ch DINOv2-S · Space-Time Transformer · PuckTrajNet3D<br/>Control/Turnover · Pre-Shot Pass · All-Play Pass · Turnover Refiners"]
   end
 
   subgraph S6["Stage 6 · Game Analytics & Bundle Export"]
@@ -47,19 +54,49 @@ flowchart TB
 
 ---
 
-## Released Custom Models (`DeepHockeyVision-*`)
+## Released Custom Models by Group (`DeepHockeyVision-*`)
 
-| Model | Version | Size | Backbone / Architecture | Primary Output |
+### Group 1 · Camera & Rink Registration
+
+![Camera and Rink Registration](images/stage_camera.svg)
+
+| Model | Version & Size | Goal | Inputs | Outputs |
 | --- | --- | --- | --- | --- |
-| `DeepHockeyVision-Camera` | `1.1.0` | `47.9 MB` | HRNet-W18 (7-ch seg + 3-DoF pose head) | Rink-line masks + coarse pose prior for 3D camera bundle solver |
-| `DeepHockeyVision-HomeAwayRef` | `1.0.0` | `59.9 MB` | ConvNeXt-Nano | 4-class person role (`home`/dark, `away`/light, `ref`, `not_on_ice`) |
-| `DeepHockeyVision-GroundPoint` | `1.1.0` | `13.9 MB` | ConvNeXt-Atto + 14 3D pinhole scalars | Parallax-free on-ice image contact point `(u, v)` per skater |
-| `DeepHockeyVision-Players` | `1.0.0` | `57.0 MB` | ConvNeXt-Tiny (`256`-d embedding) + `player_numbers.json` | Roster-calibrated player ID & team-color logits |
-| `DeepHockeyVision-Numbers` | `1.1.0` | `55.7 MB` | ConvNeXt-Tiny split-digit head | Color-invariant sweater numbers (`00–99`) across multi-frame tracklets |
-| `DeepHockeyVision-Puck` | `1.0.0` | `7.9 MB` | 3-frame temporal FCN (`base_ch=32`) + calibration | Calibrated puck heatmaps for 30 Hz multi-hypothesis tracking |
-| `DeepHockeyVision-PuckScene` | `1.0.0` | `35.8 MB` | Full-scene occlusion prior network | Spatial probability map of where a hidden puck likely sits |
-| `DeepHockeyVision-EntityPuck` | `7.4.0` | `162.0 MB` | 5-ch motion DINOv2-S + Space-Time Transformer + 5 specialist heads | 3D puck `(x, y, z)`, 10 Hz ownership/control, passes, pre-shot setups, turnovers |
-| `DeepHockeyVision-Analytics` | `1.0.0` | `0.9 MB` | Pickle-free GBDT ensembles (`.npz`) | Possession gap-filling, 5v5 zone-entry typing, inferred-puck gating |
+| `DeepHockeyVision-Camera` | `1.1.0` · `47.9 MB` (HRNet-W18) | Locate where the broadcast camera sits and where it is pointing so pixels convert cleanly to rink coordinates. | Broadcast frame + per-arena camera-mount priors | 7 rink-feature masks + 3-degree-of-freedom pose prior refined into exact 3D camera pose and rink-to-image homography |
+
+### Group 2 · Player Detection, Ice Position & Identification
+
+**Why two identity models (`Players` and `Numbers`)?** `DeepHockeyVision-Players` recognizes 1,316 established NHL skaters from body/skating appearance and gear even when their back is hidden, while `DeepHockeyVision-Numbers` reads sweater digits (`00–99`) in a jersey-color-invariant way so rookies, call-ups, and recently traded players still get identified accurately alongside NHL shift charts.
+
+![Player Detection, GroundPoint Projection, and Dual Identification](images/stage_players.svg)
+
+| Model | Version & Size | Goal | Inputs | Outputs |
+| --- | --- | --- | --- | --- |
+| `DeepHockeyVision-HomeAwayRef` | `1.0.0` · `59.9 MB` (ConvNeXt-Nano) | Filter out officials, coaches, and crowd and separate the two teams before tracking. | Cropped person box | 4-class role (`home`/dark, `away`/light, `ref`, `not_on_ice`) |
+| `DeepHockeyVision-GroundPoint` | `1.1.0` · `13.9 MB` (ConvNeXt-Atto) | Eliminate bounding-box lean/parallax error by pinpointing the exact ice spot under each skater. | Skater crop + 14 3D pinhole camera scalars | Exact on-ice contact pixel `(u, v)` projected to rink `(x_ft, y_ft)` |
+| `DeepHockeyVision-Players` | `1.0.0` · `57.0 MB` (ConvNeXt-Tiny) | Identify known skaters by appearance and gear even when jersey digits are occluded. | Skater crops along a tracklet + `player_numbers.json` | 256-dim identity embedding, roster ID logits, and team-color scores |
+| `DeepHockeyVision-Numbers` | `1.1.0` · `55.7 MB` (ConvNeXt-Tiny) | Read jersey numbers (`00–99`) reliably on rookies, call-ups, and traded players. | Skater crops along a tracklet | Color-invariant split-digit probabilities (`00–99`) |
+
+### Group 3 · Puck Tracking, Hidden-Puck Inference & 3D Trajectory
+
+**Why three puck models (`Puck`, `PuckScene`, and `EntityPuck`)?** Because a 3-inch puck disappears constantly in broadcast hockey:
+- **`DeepHockeyVision-Puck`** looks closely at 3 consecutive frames to spot the *visible* disc (and abstains when it's hidden or off-screen).
+- **`DeepHockeyVision-PuckScene`** looks at the *entire frame* when the puck is hidden, using player gaze and convergence around boards/scrums to produce a spatial probability map.
+- **`DeepHockeyVision-EntityPuck`** fuses all skaters, stick/body motion crops, visible `Puck` tracks, and `PuckScene` heatmaps across time to predict continuous **3D puck height (`z_ft`)**, **10 Hz puck ownership/control**, **completed passes**, **pre-shot pass setups**, and **turnovers**.
+
+![The 3-Model Puck Stack: Puck vs PuckScene vs EntityPuck](images/stage_puck.svg)
+
+| Model | Version & Size | Goal | Inputs | Outputs |
+| --- | --- | --- | --- | --- |
+| `DeepHockeyVision-Puck` | `1.0.0` · `7.9 MB` (3-frame **fully convolutional network (FCN)**) | Spot the actual visible puck without hallucinating when it is occluded or off-screen. | 3 consecutive frames + camera homography | Calibrated puck heatmaps feeding a 30 Hz multi-hypothesis tracker |
+| `DeepHockeyVision-PuckScene` | `1.0.0` · `35.8 MB` (scene prior network) | Guess where an occluded puck is located during board battles and scrums. | Full broadcast frame + camera homography | Spatial belief map over the ice surface |
+| `DeepHockeyVision-EntityPuck` | `7.4.0` · `162.0 MB` (5-ch DINOv2-Small + Space-Time Transformer + 5 heads) | Jointly solve continuous 3D puck trajectories, possession, passes, and turnovers over time. | All skater tracks, skater motion crops, `Puck` tracks, `PuckScene` belief maps | 3D puck `(x_ft, y_ft, z_ft)`, 10 Hz owner/controller, all-play passes, pre-shot passes, turnovers |
+
+### Group 4 · Lightweight Game Analytics
+
+| Model | Version & Size | Goal | Inputs | Outputs |
+| --- | --- | --- | --- | --- |
+| `DeepHockeyVision-Analytics` | `1.0.0` · `0.9 MB` (pickle-free **gradient-boosted decision trees (GBDT)**, `.npz`) | Turn frame-level ownership and trajectories into clean possession runs and zone-entry types. | 10 Hz ownership, player & puck features | Possession gap-fills, 5v5 zone-entry typing (controlled carry vs. dump-in), inferred-puck admission gating |
 
 ---
 
@@ -68,7 +105,7 @@ flowchart TB
 ### 1. Camera & Rink Registration — `DeepHockeyVision-Camera` (`1.1.0`)
 
 - **Files:** `rink/hrnet_w18_v3_multiseason.pt` (`47.9 MB`) + per-arena camera-mount priors (`rink/arena_centers/arena_centers_*.json`).
-- **How it works:** An HRNet-W18 multi-scale network predicts **7 rink feature masks** (blue lines, center red line, goal lines, circles, creases, boards/yellow kickplate, faceoff dots) plus a **coarse camera-pose prior** `(tx, ty, fov)`. A fast pure-NumPy analytical bundle solver refines exact 3D camera pose `(camera_x/y/z, pan, tilt, roll, fov)` locked to a shared arena mount center across the game, followed by temporal smoothing and a non-broadcast trust guard that masks replays and close-up cutaways.
+- **How it works:** An HRNet-W18 multi-scale network predicts **7 rink feature masks** (blue lines, center red line, goal lines, circles, creases, boards/yellow kickplate, faceoff dots) plus a **coarse camera-pose prior** `(tx, ty, fov)` (target center and field of view). A fast pure-NumPy analytical bundle solver refines exact 3D camera pose `(camera_x/y/z, pan, tilt, roll, fov)` locked to a shared arena mount center across the game, followed by temporal smoothing and a non-broadcast trust guard that masks replays and close-up cutaways.
 - **Why multi-season distillation matters:** `1.1.0` was distilled across all 32 NHL arenas with pan-stratified neutral-zone coverage, horizontal mirror augmentation, and viewport-crop normalization for bordered broadcasts—cutting cold-solve fallbacks by over 70% on unseen games.
 
 ### 2. Role & Team Appearance — `DeepHockeyVision-HomeAwayRef` (`1.0.0`)
@@ -81,14 +118,14 @@ flowchart TB
 
 - **Files:** `playerxy/v003.pt` (`13.9 MB`).
 - **How it works:** Simply projecting the bottom-center of a 2D bounding box onto the ice introduces large parallax errors when players lean, skate near the boards, or are partially occluded. `GroundPoint` feeds each skater crop together with **14 flip-consistent 3D pinhole camera geometry scalars** (derived analytically from the frame's homography) into a ConvNeXt-Atto network that predicts the exact ice point beneath the player's center of mass.
-- **Headline accuracy:** `6.0 in` median error (`7.1 in` across 63 full games; `12.8 in` p90)—roughly half a skate blade.
+- **Headline accuracy:** `6.0 in` median error (`7.1 in` across 63 full games; `12.8 in` 90th-percentile error (`p90`))—roughly half a skate blade.
 
 ### 4. Player Identification — `DeepHockeyVision-Players` (`1.0.0`) & `DeepHockeyVision-Numbers` (`1.1.0`)
 
 - **Files:**
   - `identity/convnext_tiny_v6_frozen/best.pt` (`57.0 MB`) + `player_numbers.json` (`0.02 MB`)
   - `identity/number_reader_v2/best.pt` (`55.7 MB`)
-- **Why they ship as a set:** `DeepHockeyVision-Players` (ConvNeXt-Tiny, `256`-d embedding over `1,316` skaters) learns player appearance and builds strong tracklet evidence, while `DeepHockeyVision-Numbers` (ConvNeXt-Tiny split-digit reader trained across 3 seasons with jersey-color-invariance augmentation) reads sweater numbers directly on rookies, call-ups, and traded players. `player_numbers.json` records which sweater number each player wore during training so the identity solver knows when to defer to the digit reader + NHL shift chart rather than stale appearance priors.
+- **Why they ship as a set:** `DeepHockeyVision-Players` (ConvNeXt-Tiny, `256`-dim embedding over `1,316` skaters) learns player appearance and builds strong tracklet evidence, while `DeepHockeyVision-Numbers` (ConvNeXt-Tiny split-digit reader trained across 3 seasons with jersey-color-invariance augmentation) reads sweater numbers directly on rookies, call-ups, and traded players. `player_numbers.json` records which sweater number each player wore during training so the identity solver knows when to defer to the digit reader + NHL shift chart rather than stale appearance priors.
 - **Headline accuracy:** `96.8%` of visible skater frames correctly named across full games, with `0.0%` median wrong names (abstains cleanly when evidence is ambiguous).
 
 ### 5. Base Puck Detection & Scene Prior — `DeepHockeyVision-Puck` (`1.0.0`) & `DeepHockeyVision-PuckScene` (`1.0.0`)
@@ -107,14 +144,14 @@ flowchart TB
   - **Monocular 3D Airborne Trajectory Refiner (`traj3d_v001_s{1,2}.pt`, `13.2 MB`):** Uniform 30 Hz `PuckTrajNet3D` that lifts airborne pucks along camera rays (`z_ft`) using physical trajectory constraints while recovering brief silent stretches (`70.7%` within 2 ft at 30 Hz, `89.6%` precision, `0.37%` >10 ft errors).
   - **Control & Turnover Head (`ctrl_to_v001_s{1,2}.pt`, `1.6 MB`):** Multi-scale temporal head driving 10 Hz probability-mass possession decoding (`85.1%` right-call; `90.4%` on full games; `98.9%` control precision).
   - **Detached Event Refiners:**
-    - `pre_shot_v001_s{1,2}.pt` (`2.0 MB`) — shot-anchored causal `PreShotPassRefiner` (`83.1%` Pre-Shot Pass F1; `86.1%` one-timer origin within 6 ft).
-    - `all_pass_v002_s{1,2}.pt` (`1.2 MB`) — 30 Hz physics-and-control `AllPassRefiner` (`76.1%` All-Play Pass F1; `82.4%` precision).
+    - `pre_shot_v001_s{1,2}.pt` (`2.0 MB`) — shot-anchored causal `PreShotPassRefiner` (`83.1%` Pre-Shot Pass F1 score; `86.1%` one-timer origin within 6 ft).
+    - `all_pass_v002_s{1,2}.pt` (`1.2 MB`) — 30 Hz physics-and-control `AllPassRefiner` (`76.1%` All-Play Pass F1 score; `82.4%` precision).
     - `to_refiner_v001_s{1,2}.pt` (`0.8 MB`) — dedicated `TurnoverRefiner` for crisp giveaway/takeaway timing.
 
 ### 7. Lightweight Game Analytics — `DeepHockeyVision-Analytics` (`1.0.0`)
 
 - **Files:** 8 compact `.npz` + JSON files (`0.9 MB` total): `gapfill_v001`, `gapfill_v002`, `entry_typing_v002`, and `prior_selector_v1`.
-- **How they work:** Pure NumPy/SciPy pickle-free gradient-boosted tree ensembles that handle possession gap-filling, 5v5 zone-entry classification (controlled carry vs. dump-in), and inferred-puck admission gating.
+- **How they work:** Pure NumPy/SciPy pickle-free gradient-boosted decision trees (GBDT) that handle possession gap-filling, 5v5 zone-entry classification (controlled carry vs. dump-in), and inferred-puck admission gating.
 
 ---
 
@@ -126,7 +163,7 @@ These third-party models are downloaded automatically from their upstream hosts 
 | --- | --- | --- | --- |
 | **RT-DETRv2-R50** | Exact-frame person detector (shared across Stage 1 & Stage 2) | `PekingU/rtdetr_v2_r50vd` via Hugging Face `transformers` | Apache-2.0 |
 | **DINOv2-Small-Reg4** | Vision backbone architecture for `EntityPuck` | `timm/vit_small_patch14_reg4_dinov2.lvd142m` | Apache-2.0 |
-| **PaddleOCR PP-OCRv5** | Optional broadcast game-clock OCR (`pip install -e ".[clock]"`) | `paddleocr==3.3.2` (`PP-OCRv5_server_det` + `en_PP-OCRv5_mobile_rec`) | Apache-2.0 |
+| **PaddleOCR PP-OCRv5** | Broadcast game-clock optical character recognition (OCR), required for raw video without an existing clock DB (`pip install -e ".[clock]"`) | `paddleocr==3.3.2` (`PP-OCRv5_server_det` + `en_PP-OCRv5_mobile_rec`) | Apache-2.0 |
 
 ---
 
@@ -134,12 +171,13 @@ These third-party models are downloaded automatically from their upstream hosts 
 
 - **Inspect & verify installed weights:**
   ```bash
+  deephockeyvision models --download
   deephockeyvision models --verify
   deephockeyvision check
   ```
 - **Model location:** Defaults to `~/DeepHockeyVision/models` (or `<data_root>/models`). Override with `DEEPHOCKEYVISION_MODELS=/path/to/models`.
 - **Versioning contract:** Major versions indicate a new method generation or breaking output format; minor versions indicate new weights or compatible accuracy improvements; patch versions preserve outputs. Newly exported bundles record per-stage versions and SHA-256 weight digests in `manifest.json` (some earlier seed games in the community dataset have partial historical provenance or `null` 3D `z_ft` heights, surfaced in `manifest.json["warnings"]`).
-- **Hardware & determinism:** Tested on Windows and Linux NVIDIA GPUs (CUDA, typically `<5 GB` peak VRAM per stage) and Apple Silicon Macs (MPS). Small numerical differences exist across GPU architectures and OS video decoders (BT.601 on Windows vs. BT.709 on Linux), so run A/B model comparisons on a single machine.
+- **Hardware & determinism:** Tested on Windows and Linux NVIDIA GPUs (CUDA, typically `<5 GB` peak GPU memory (VRAM) per stage) and Apple Silicon Macs (MPS). Small numerical differences exist across GPU architectures and OS video decoders (BT.601 on Windows vs. BT.709 on Linux), so run A/B model comparisons on a single machine.
 
 ---
 

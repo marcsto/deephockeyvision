@@ -34,7 +34,6 @@ CODE_REPO_URL = "https://github.com/marcsto/deephockeyvision"
 MODELS_REPO_URL = "https://huggingface.co/marcsto/deephockeyvision-models"
 DATASET_BROWSER_URL = "https://www.deephockey.com/dataset/"
 METRICS_URL = "https://www.deephockey.com/metrics/"
-REPLAY_STUDIO_URL = "https://www.deephockey.com/replay/"
 CATALOG_FILE = "catalog.json"
 VERIFICATION_FILE = "verification.json"
 SCHEMA_DOC_FILE = "SCHEMA.md"
@@ -71,22 +70,22 @@ Each processed game includes frame-level player trajectories, identified NHL ros
 
 > **Complete field-by-field data dictionary:** See [`SCHEMA.md`](SCHEMA.md) for every column, Arrow type, unit, nullability rule, enum vocabulary, and JSON key across all 13 bundle files plus `catalog.json` and `verification.json`.
 >
-> **Links:** [Benchmarks & Metrics (DeepHockey.com)](https://www.deephockey.com/metrics/) · [Interactive Dataset Explorer](https://www.deephockey.com/dataset/) · [3D Play Replay Studio](https://www.deephockey.com/replay/) · [Code & Pipeline (GitHub)](https://github.com/marcsto/deephockeyvision) · [Model Weights (Hugging Face)](https://huggingface.co/marcsto/deephockeyvision-models)
+> **Links:** [Benchmarks & Metrics (DeepHockey.com)](https://www.deephockey.com/metrics/) · [Interactive Dataset Explorer](https://www.deephockey.com/dataset/) · [Code & Pipeline (GitHub)](https://github.com/marcsto/deephockeyvision) · [Model Weights (Hugging Face)](https://huggingface.co/marcsto/deephockeyvision-models)
 
 ---
 
 ## Tracking Accuracy at a Glance
 
-See interactive charts, six-month evolution, stage-by-stage metrics, and evaluation methodology at **[deephockey.com/metrics](https://www.deephockey.com/metrics/)**:
+See interactive charts, six-month evolution, stage-by-stage metrics, and evaluation methodology at **[deephockey.com/metrics](https://www.deephockey.com/metrics/)** (`p90` = 90th-percentile error; `F1 score` = harmonic mean of precision and recall):
 
 | Metric | Current Performance | What It Means on the Ice |
 | --- | --- | --- |
 | **Player Ice Position** | **6.0 in** median error (`7.1 in` full games · `12.8 in` p90) | Within ~half a skate blade of true `(x, y)` ice coordinates |
 | **Player Identification** | **96.8%** named (`0.0%` median wrong names · `99.4%` team) | Nearly every visible skater matched to the exact NHL roster ID |
-| **30 Hz Tracked Puck** | **70.7%** within 2 ft (`89.6%` precision · `0.37%` >10 ft errors) | High-precision 3D & temporal puck tracking; abstains rather than hallucinating |
-| **Continuous 10 Hz Puck** | **89.4%** within 6 ft (`96.4%` full games · `86.0%` hidden-only) | Tracks the play within one stick-length even through scrums & board occlusions |
+| **30 Hz Tracked Puck** | **70.7%** within 2 ft (`89.6%` precision · `0.37%` >10 ft errors) | High-precision 3D & temporal puck tracking; abstains when the puck is off-screen or not visible rather than hallucinating |
+| **Continuous 10 Hz Puck** | **89.4%** within 6 ft (`96.4%` full games · `86.0%` hidden-only) | Follows the play within one stick-length even when the puck isn't visible (like through scrums & board occlusions) |
 | **Possession & Ownership** | **85.1%** right-call (`90.4%` full games · `98.9%` control precision) | Accurately separates controlled carries, loose battles, and turnovers |
-| **Passes & Shot Setups** | **83.1%** Pre-Shot Pass F1 · **76.1%** All-Play Pass F1 | Pinpoints passer, receiver, and release spot within ~1 ft median error |
+| **Passes & Shot Setups** | **83.1%** Pre-Shot Pass F1 score · **76.1%** All-Play Pass F1 score | Pinpoints passer, receiver, and release spot within ~1 ft median error |
 
 ---
 
@@ -112,14 +111,14 @@ Each game run (`~18–25 MB`) contains **4 JSON files** and **9 Parquet tables**
 | --- | --- | --- |
 | `manifest.json` | 1 per run | Schema version, per-stage & model provenance, recording metadata (`fps`, `processing_frame_size`, `frame_stride`), coverage totals, `warnings`, and per-file SHA-256 digests. |
 | `roster.json` | 1 per run | Team abbreviations, dressed players (NHL `player_id`, `name`, `sweater`, `position`, `is_goalie`), and period definitions with `home_attacks` / `away_attacks` (`+x` or `-x`). |
-| `segments.json` | 1 entry per segment | Contiguous stretches of live play (`video_span_sec`, `game_clock_elapsed_span_sec`, `off_camera_spans_sec`) and per-segment coverage counts. |
+| `segments.json` | 1 entry per segment | Contiguous stretches of live play between whistles (`video_span_sec`, `game_clock_elapsed_span_sec`, `off_camera_spans_sec`) and per-segment coverage counts (~55–70 segments per full NHL game). |
 | `metrics.json` | 1 per run | Pre-aggregated game summaries: `zone_time`, `possession` (team & per-player), `zone_entries` (5v5 carry vs. dump), and `zone_exits`. |
 | `players.parquet` | ~15 Hz *(1 row group/seg)* | Per-track, per-frame ice coordinates (`x_ft`, `y_ft`), velocity/speed, `position_sd_ft`, flags (`interpolated`, `ambiguous`, `at_frame_edge`), and detector pixel boxes (`bbox_*`). Join `tracks.parquet` on `track_uid`. |
 | `tracks.parquet` | 1 row per track | Track metadata (`track_uid`, `segment`, `start_frame`, `end_frame`, `role`, `team_side`, NHL `player_id`, `name`, `sweater`, `is_goalie`, `identity_confidence`/`coverage`/`purity`). |
 | `puck.parquet` | Mixed *(1 row group/seg)* | Puck 2D/3D estimates (`x_ft`, `y_ft`, `z_ft` height above ice when available), velocity, and confidence separated by `state` (`tracked`, `coasted`, `inferred`). |
 | `ownership.parquet` | 10 Hz *(1 row group/seg)* | Decoded puck owner (`owner_*`), stricter puck controller (`control_*`), probabilities, `turnover_prob`, `non_broadcast`, and `control_head` flag. |
 | `passes.parquet` | 1 row per pass | All-play decoded completed passes: release/reception times, passer/receiver, origin/dest coords & `D`/`N`/`O` zones, distance, flight time, `speed_mph`, `receiver_hold_s`, tactical flags (`crosses_royal_road`, `to_slot`, `is_breakout`, etc.), and `confidence`. |
-| `shots.parquet` | 1 row per shot attempt | All NHL shot attempts (`goal`, `shot-on-goal`, `missed-shot`, `blocked-shot`) with optical-tracking vs. PBP coords, pre-shot pass geometry (`lateral_dy_ft`, `hold_time_s`, `is_one_timer`, `release_speed_tier`), defensive context (`nearest_def_ft`, `defenders_in_shot_lane`, `n_att_in_oz`, `n_def_in_oz`), and goalie positioning (`goalie_depth_ft`, `goalie_slide_ft`, `goalie_lateral_off_ft`). |
+| `shots.parquet` | 1 row per shot attempt | All NHL shot attempts (`goal`, `shot-on-goal`, `missed-shot`, `blocked-shot`) with optical-tracking vs. play-by-play (PBP) coords, pre-shot pass geometry (`lateral_dy_ft`, `hold_time_s`, `is_one_timer`, `release_speed_tier`), defensive context (`nearest_def_ft`, `defenders_in_shot_lane`, `n_att_in_oz`, `n_def_in_oz`), and goalie positioning (`goalie_depth_ft`, `goalie_slide_ft`, `goalie_lateral_off_ft`). |
 | `camera.parquet` | ~15 Hz | Per-frame camera validity (`valid`, `valid_before_smoothing`, `interpolated`, `smoothed`), 3D camera pose (`fov_deg`, `roll_deg`, `camera_x/y/z_ft`, `target_x/y/ft`), and 3×3 `image <- rink_ft` homography (`h00`..`h22`). |
 | `events.parquet` | 1 row per event | Unified log of `zone_entry`, `zone_exit`, `turnover`, `uncertain_transfer`, and `possession` runs (`video_end_sec` for durations, `kind`/`status` vocabularies, blue-line crossing coordinates & `crossing_source`). |
 | `clock.parquet` | Variable (OCR ticks) | Broadcast scorebug OCR samples mapping `video_time_sec` to `(period, game_time_sec, period_clock_remaining_sec)`. |

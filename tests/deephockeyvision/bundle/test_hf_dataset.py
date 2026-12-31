@@ -291,7 +291,6 @@ def test_schema_doc_covers_all_tables_columns_and_json_files() -> None:
     assert hf_dataset.DATASET_ATTRIBUTION in readme
     assert hf_dataset.DATASET_ATTRIBUTION in doc
     assert hf_dataset.METRICS_URL in readme
-    assert hf_dataset.REPLAY_STUDIO_URL in readme
     assert hf_dataset.MODELS_REPO_URL in readme
     assert "@dataset{" in readme
 

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" role="img" aria-label="Stage 3: Why There Are Three Puck Models — Puck vs PuckScene vs EntityPuck">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1321"/>
+      <stop offset="100%" stop-color="#131c31"/>
+    </linearGradient>
+    <radialGradient id="heat" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <marker id="arrow3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="320" rx="14" fill="url(#bg3)" stroke="#24324d" stroke-width="1.5"/>
+
+  <!-- Title -->
+  <text x="28" y="34" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700">3. The 3-Model Puck Stack — Visible Disc vs. Hidden Puck vs. Full Play Context</text>
+  <text x="28" y="54" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12">A 3-inch puck disappears constantly in broadcast video. Three specialized models solve visibility, occlusion, and 3D flight/possession.</text>
+
+  <!-- Panel 1: DHV-Puck -->
+  <g transform="translate(28, 76)">
+    <rect width="268" height="216" rx="10" fill="#162238" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="14" y="24" fill="#38bdf8" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">1. DHV-Puck (Visible Disc)</text>
+    <text x="14" y="40" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10.5">Goal: Spot the actual puck when you can see it</text>
+
+    <!-- 3 stacked frames -->
+    <rect x="20" y="54" width="66" height="44" rx="4" fill="#1e293b" stroke="#475569"/>
+    <circle cx="38" cy="78" r="3.5" fill="#38bdf8"/>
+    <text x="53" y="110" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9.5">t - 1</text>
+
+    <rect x="101" y="54" width="66" height="44" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+    <circle cx="134" cy="73" r="4" fill="#38bdf8"/>
+    <text x="134" y="110" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="9.5">t</text>
+
+    <rect x="182" y="54" width="66" height="44" rx="4" fill="#1e293b" stroke="#475569"/>
+    <circle cx="228" cy="68" r="3.5" fill="#38bdf8"/>
+    <text x="215" y="110" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9.5">t + 1</text>
+
+    <!-- Motion path across frames -->
+    <path d="M 42 78 Q 134 73 224 68" fill="none" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="3 3"/>
+
+    <rect x="14" y="124" width="240" height="78" rx="6" fill="#0f172a" stroke="#334155"/>
+    <text x="24" y="142" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Reads 3 consecutive frames</text>
+    <text x="24" y="159" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10.5">• Finds small moving black disc</text>
+    <text x="24" y="174" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10.5">• Feeds 30 Hz visual puck tracker</text>
+    <text x="24" y="189" fill="#7dd3fc" font-family="system-ui, sans-serif" font-size="10.5">• Abstains when hidden / off-screen</text>
+  </g>
+
+  <!-- Panel 2: DHV-PuckScene -->
+  <g transform="translate(316, 76)">
+    <rect width="268" height="216" rx="10" fill="#162238" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="14" y="24" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">2. DHV-PuckScene (Hidden Clue)</text>
+    <text x="14" y="40" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10.5">Goal: Guess location when puck is occluded</text>
+
+    <!-- Board scrum heatmap -->
+    <rect x="20" y="54" width="228" height="58" rx="6" fill="#1e293b" stroke="#475569"/>
+    <circle cx="164" cy="83" r="30" fill="url(#heat)"/>
+    <!-- Players looking/skating toward board battle -->
+    <circle cx="152" cy="80" r="4.5" fill="#ef4444" stroke="#fff" stroke-width="1.2"/>
+    <circle cx="174" cy="85" r="4.5" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.2"/>
+    <circle cx="110" cy="76" r="4" fill="#ef4444" stroke="#fff" stroke-width="1"/>
+    <circle cx="76" cy="90" r="4" fill="#e2e8f0" stroke="#0f172a" stroke-width="1"/>
+    <line x1="115" y1="77" x2="144" y2="80" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+    <text x="164" y="106" text-anchor="middle" fill="#fde68a" font-family="system-ui, sans-serif" font-size="9.5" font-weight="600">Board scrum belief hotspot</text>
+
+    <rect x="14" y="124" width="240" height="78" rx="6" fill="#0f172a" stroke="#334155"/>
+    <text x="24" y="142" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Reads full broadcast scene</text>
+    <text x="24" y="159" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10.5">• Uses where players look &amp; converge</text>
+    <text x="24" y="174" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10.5">• Outputs spatial probability map</text>
+    <text x="24" y="189" fill="#fcd34d" font-family="system-ui, sans-serif" font-size="10.5">• Covers scrums &amp; behind-boards play</text>
+  </g>
+
+  <!-- Arrow into EntityPuck -->
+  <line x1="590" y1="184" x2="616" y2="184" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrow3)"/>
+
+  <!-- Panel 3: DHV-EntityPuck -->
+  <g transform="translate(624, 76)">
+    <rect width="308" height="216" rx="10" fill="#162238" stroke="#34d399" stroke-width="1.5"/>
+    <text x="14" y="24" fill="#34d399" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">3. DHV-EntityPuck (Joint Brain)</text>
+    <text x="14" y="40" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10.5">Goal: Fuse everything over time into 3D puck &amp; events</text>
+
+    <!-- 3D airborne arc + pass visual -->
+    <rect x="16" y="54" width="276" height="58" rx="6" fill="#0f172a" stroke="#334155"/>
+    <!-- Ice shadow -->
+    <line x1="48" y1="98" x2="250" y2="98" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <!-- Airborne 3D arc -->
+    <path d="M 48 98 Q 149 52 250 98" fill="none" stroke="#34d399" stroke-width="2.5"/>
+    <circle cx="149" cy="75" r="4.5" fill="#34d399" stroke="#ffffff" stroke-width="1.4"/>
+    <line x1="149" y1="79" x2="149" y2="98" stroke="#34d399" stroke-width="1.2" stroke-dasharray="2 2"/>
+    <text x="160" y="88" fill="#6ee7b7" font-family="monospace" font-size="10">z_ft (3D height)</text>
+    <circle cx="48" cy="98" r="5" fill="#ef4444" stroke="#fff" stroke-width="1.3"/>
+    <circle cx="250" cy="98" r="5" fill="#ef4444" stroke="#fff" stroke-width="1.3"/>
+    <text x="48" y="69" text-anchor="middle" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="9.5">Passer</text>
+    <text x="250" y="69" text-anchor="middle" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="9.5">Receiver</text>
+
+    <!-- Specialist outputs -->
+    <rect x="16" y="124" width="276" height="78" rx="6" fill="#0f172a" stroke="#334155"/>
+    <text x="26" y="142" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Inputs: All skaters + stick motion + Puck + PuckScene</text>
+    <text x="26" y="159" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="10.5">• 3D puck trajectory (x, y, z) &amp; clean state tags</text>
+    <text x="26" y="174" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="10.5">• 10 Hz puck owner &amp; stricter puck controller</text>
+    <text x="26" y="189" fill="#6ee7b7" font-family="system-ui, sans-serif" font-size="10.5">• Completed passes, pre-shot setups &amp; turnovers</text>
+  </g>
+</svg>

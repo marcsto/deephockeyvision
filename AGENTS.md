@@ -11,7 +11,7 @@ DeepHockeyVision turns recorded NHL broadcast video into rink-coordinate trackin
 - **Model weights license:** Apache-2.0 (inference-only checkpoints, tree ensembles, and per-arena camera calibrations).
 - **Community dataset license:** CC BY 4.0 (processed Parquet/JSON bundles only — never raw video).
 - **Non-affiliation:** Independent open-source project, not affiliated with or endorsed by the NHL, NHLPA, or any broadcast network; users supply their own lawfully obtained recordings.
-- **Key references:** [Data Schema (`SCHEMA.md`)](src/deephockeyvision/bundle/SCHEMA.md) · [Model Suite (`docs/models.md`)](docs/models.md) · [Contributing Games (`docs/contributing-games.md`)](docs/contributing-games.md) · [Benchmarks](https://www.deephockey.com/metrics/) · [Dataset Explorer](https://www.deephockey.com/dataset/) · [3D Replay Studio](https://www.deephockey.com/replay/).
+- **Key references:** [Data Schema (`SCHEMA.md`)](src/deephockeyvision/bundle/SCHEMA.md) · [Model Suite (`docs/models.md`)](docs/models.md) · [Contributing Games (`docs/contributing-games.md`)](docs/contributing-games.md) · [Benchmarks](https://www.deephockey.com/metrics/) · [Dataset Explorer](https://www.deephockey.com/dataset/).
 
 ## Attribution Request
 
