@@ -173,8 +173,8 @@ Before we can measure where a skater or puck is on the ice, we need to know wher
 
 Once we know the camera geometry, we find every person on screen, correct for camera-angle lean so their ice position is accurate, and identify who they are. **Why do we use two separate identity models (`Players` and `Numbers`)?** `DeepHockeyVision-Players` learns how 1,316 established NHL skaters look (skating posture, gear, face/visor, jersey) so it can recognize them even when their sweater number is turned away—while `DeepHockeyVision-Numbers` reads jersey digits (`00–99`) in a jersey-color-invariant way so rookies, call-ups, and recently traded players are still named accurately when combined with NHL shift charts.
 
-![DeepHockeyVision Player Tracking, GroundPoint rings, and Dual Identification](docs/images/demo_players.jpg)
-*Real pipeline output: `GroundPoint` on-ice contact rings, color-vs-color jersey separation (`HomeAwayRef`), and dual-model skater identification (`Players` + `Numbers` + NHL shift charts).*
+![DeepHockeyVision Player Tracking, GroundPoint rings, and Dual Identification on Cole Caufield and Nick Suzuki](docs/images/demo_players.jpg)
+*Real pipeline output (`SJS @ MTL`): `GroundPoint` on-ice contact rings, skate trails, team separation (`HomeAwayRef`), and dual-model skater identification (`Players` + `Numbers` + NHL shift charts) locking onto Cole Caufield `#13` and Nick Suzuki `#14`.*
 
 | Model | Goal | Inputs | Outputs |
 | --- | --- | --- | --- |
