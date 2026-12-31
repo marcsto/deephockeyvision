@@ -20,12 +20,11 @@
 
 </div>
 
+![Broadcast Video to Structured On-Ice (x, y) Tracking Data](docs/images/demo_video_to_rink.jpg)
+
 ---
 
 ## What is DeepHockeyVision?
-
-![Broadcast Video to Structured On-Ice (x, y) Tracking Data](docs/images/demo_video_to_rink.jpg)
-*Exact single-frame translation: a raw NHL broadcast frame (left) converted into top-down rink `(x_ft, y_ft)` coordinates (right) with all visible skaters, jersey numbers, goalie, referees, tracked puck, and camera field of view.*
 
 Public hockey analytics has historically been limited to box scores and NHL **play-by-play (PBP)** logs—discrete snapshots recorded only when a shot, hit, penalty, or faceoff happens. Those logs can tell you *who* took a shot and roughly *where* they stood, but everything that created the chance is invisible: how the play entered the zone, where the players and goalie were positioned, who controlled the puck and for how long, whether a cross-ice pass forced the goalie to slide, and how tightly defenders closed down the lane.
 
@@ -37,7 +36,7 @@ Public hockey analytics has historically been limited to box scores and NHL **pl
 
 ## Showcase
 
-https://github.com/user-attachments/assets/9a36c898-fe12-48a2-8077-c006bc9aad3e
+https://github.com/user-attachments/assets/54b819a7-3393-43c0-a9c0-46aa8beaca69
 
 *45-second walkthrough of the full pipeline — broadcast video → camera solve & 3D rink wireframe → player GroundPoint & identity → hidden-puck belief & 3D airborne trajectory → pure video-free tactical data.*
 
