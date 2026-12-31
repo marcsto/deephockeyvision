@@ -37,9 +37,11 @@ Public hockey analytics has historically been limited to box scores and NHL **pl
 
 ## Showcase
 
-[Watch the 45-second walkthrough](https://www.deephockey.com/articles/open-sourcing-deephockeyvision.html) · [Browse game reports](https://www.deephockey.com/games/) · [Compare teams](https://www.deephockey.com/teams/)
+https://github.com/user-attachments/assets/9a36c898-fe12-48a2-8077-c006bc9aad3e
 
 *45-second walkthrough of the full pipeline — broadcast video → camera solve & 3D rink wireframe → player GroundPoint & identity → hidden-puck belief & 3D airborne trajectory → pure video-free tactical data.*
+
+[Read the launch announcement](https://www.deephockey.com/articles/open-sourcing-deephockeyvision.html) · [Browse game reports](https://www.deephockey.com/games/) · [Compare teams](https://www.deephockey.com/teams/)
 
 - Browse the initial **77-game seed (30 NHL teams)** and explore game stats in the **[DeepHockey Dataset Explorer](https://www.deephockey.com/dataset/)**.
 
