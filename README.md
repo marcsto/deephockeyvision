@@ -21,16 +21,16 @@
 
 ---
 
-## Why DeepHockeyVision?
+## What is DeepHockeyVision?
+
+![Broadcast Video to Structured On-Ice (x, y) Tracking Data](docs/images/demo_video_to_rink.jpg)
+*Exact single-frame translation: a raw NHL broadcast frame (left) converted into top-down rink `(x_ft, y_ft)` coordinates (right) with all visible skaters, jersey numbers, goalie, referees, tracked puck, and camera field of view.*
 
 Public hockey analytics has historically been limited to box scores and NHL **play-by-play (PBP)** logs—discrete snapshots recorded only when a shot, hit, penalty, or faceoff happens. Those logs can tell you *who* took a shot and roughly *where* they stood, but everything that created the chance is invisible: how the play entered the zone, where the players and goalie were positioned, who controlled the puck and for how long, whether a cross-ice pass forced the goalie to slide, and how tightly defenders closed down the lane.
 
 **DeepHockeyVision** bridges that gap using computer vision on standard broadcast video. By analyzing video frames directly, the inference pipeline estimates on-ice coordinates for visible players and the puck, matches players to the roster when possible, and derives hockey stats and events (player- and team-level possession time, passes, pre-shot setups, zone entries/exits, and turnovers) in video-free Parquet files.
 
 **A community effort:** Processing an entire NHL season on a single machine takes thousands of GPU hours, so DeepHockeyVision is built around a **shared open community dataset** ([`marcsto/deephockeyvision-games`](https://huggingface.co/datasets/marcsto/deephockeyvision-games), **CC BY 4.0**). Anyone with a GPU (or Apple Silicon Mac) and local NHL recordings can run the pipeline and contribute validated, video-free game bundles—working together to build open full-season tracking data for researchers, analysts, and fans.
-
-![Broadcast Video to Structured On-Ice (x, y) Tracking Data](docs/images/demo_video_to_rink.jpg)
-*Exact single-frame translation: a raw NHL broadcast frame (left) converted into top-down rink `(x_ft, y_ft)` coordinates (right) with all visible skaters, jersey numbers, goalie, referees, tracked puck, and camera field of view.*
 
 ---
 
