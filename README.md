@@ -165,7 +165,8 @@ All nine custom `DeepHockeyVision-*` model packs load safely with PyTorch `weigh
 
 Before we can measure where a skater or puck is on the ice, we need to know where the broadcast camera is looking on every frame.
 
-![Camera and Rink Registration](docs/images/stage_camera.svg)
+![DeepHockeyVision-Camera: HRNet-W18 rink-marking segmentation masks and solved 2D camera field-of-view frustum](docs/images/demo_camera.jpg)
+*Real pipeline output: `DeepHockeyVision-Camera` segments rink markings directly on the broadcast frame (blue lines, circles, faceoff dots, crease, yellow kickplate) to solve the 3D camera pose and field-of-view frustum (bottom right).*
 
 | Model | Goal | Inputs | Outputs |
 | --- | --- | --- | --- |
@@ -175,7 +176,8 @@ Before we can measure where a skater or puck is on the ice, we need to know wher
 
 Once we know the camera geometry, we find every person on screen, correct for camera-angle lean so their ice position is accurate, and identify who they are. **Why do we use two separate identity models (`Players` and `Numbers`)?** `DeepHockeyVision-Players` learns how 1,316 established NHL skaters look (skating posture, gear, face/visor, jersey) so it can recognize them even when their sweater number is turned away—while `DeepHockeyVision-Numbers` reads jersey digits (`00–99`) in a jersey-color-invariant way so rookies, call-ups, and recently traded players are still named accurately when combined with NHL shift charts.
 
-![Player Detection, GroundPoint Projection, and Dual Identification](docs/images/stage_players.svg)
+![DeepHockeyVision Player Tracking, GroundPoint rings, and Dual Identification](docs/images/demo_players.jpg)
+*Real pipeline output: `GroundPoint` on-ice contact rings, color-vs-color jersey separation (`HomeAwayRef`), and dual-model skater identification (`Players` + `Numbers` + NHL shift charts).*
 
 | Model | Goal | Inputs | Outputs |
 | --- | --- | --- | --- |
@@ -192,7 +194,20 @@ A 3-inch black puck moving at 90 mph disappears behind boards, skates, and scrum
 - **`DeepHockeyVision-PuckScene`** zooms out to the *entire frame* when the puck is hidden, using where skaters are converging and looking to estimate a spatial probability map of where the puck probably is.
 - **`DeepHockeyVision-EntityPuck`** is the joint spatio-temporal brain: it takes *all* tracked players, a hockey-tuned visual motion encoder watching sticks and body lean, plus the clues from `Puck` and `PuckScene` over time to solve continuous **3D puck height (`z_ft`)**, **10 Hz puck ownership/control**, **completed passes**, **pre-shot pass setups**, and **turnovers**.
 
-![The 3-Model Puck Stack: Puck vs PuckScene vs EntityPuck](docs/images/stage_puck.svg)
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/demo_puckscene.jpg" alt="DeepHockeyVision-PuckScene occlusion belief heatmap" />
+      <br />
+      <sub><strong>PuckScene:</strong> Estimates a probability belief cloud along the boards when the puck is hidden in a scrum.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/demo_entitypuck_3d.jpg" alt="DeepHockeyVision-EntityPuck 3D airborne trajectory" />
+      <br />
+      <sub><strong>EntityPuck (PuckTrajNet3D):</strong> Recovers single-camera 3D airborne puck height (<code>z_ft</code>), passes, and ownership.</sub>
+    </td>
+  </tr>
+</table>
 
 | Model | Goal | Inputs | Outputs |
 | --- | --- | --- | --- |
@@ -201,6 +216,9 @@ A 3-inch black puck moving at 90 mph disappears behind boards, skates, and scrum
 | **DeepHockeyVision-EntityPuck** (`7.4.0`, 5-ch DINOv2-Small + Space-Time Transformer + 5 specialist heads) | Combine all players, stick/body motion, and puck clues over time into continuous 3D puck trajectories and play events. | Player tracks, skater motion crops, `Puck` tracks, `PuckScene` belief maps | 3D puck `(x_ft, y_ft, z_ft)`, 10 Hz owner & controller probabilities, all-play passes, pre-shot passes, and turnovers |
 
 ### 4. Game Clock & Higher-Level Hockey Analytics
+
+![DeepHockeyVision Full Pipeline Telemetry: Possession, Passes, Zone Entries, 2D Radar, and 3D Puck Altitude](docs/images/demo_analytics.jpg)
+*Real pipeline output: combining frame-level tracks and clock sync into live possession, passes, controlled zone entries, shot context, 2D rink radar, and 3D puck altitude.*
 
 | Model | Goal | Inputs | Outputs |
 | --- | --- | --- | --- |
@@ -237,6 +255,7 @@ A 3-inch black puck moving at 90 mph disappears behind boards, skates, and scrum
 ## Roadmap & Looking Ahead
 
 - **Growing the open NHL dataset:** Community contributions to expand coverage across all 32 NHL teams and full seasons.
+- **Continued accuracy & speed improvements:** Ongoing model and pipeline work to make full-game inference faster on consumer GPUs and Apple Silicon Macs while pushing accuracy further on skater tracking, occluded puck tracking, 3D trajectories, passes, and game events.
 - **Non-NHL game support (planned):** Today's pipeline uses public NHL roster, shift-chart, and play-by-play feeds (`--game-id <NHL_GAME_ID>`). We plan to add a game-ID-free mode so junior, college, European, and youth/rec hockey broadcasts can be tracked without NHL feeds.
 - **Interactive 3D play replays (planned):** Future web visualization tools built directly on top of the open Parquet bundles and 3D puck trajectories.
 

@@ -60,6 +60,8 @@ flowchart TB
 
 ![Camera and Rink Registration](images/stage_camera.svg)
 
+![Real pipeline output: HRNet-W18 rink segmentation masks and solved camera frustum](images/demo_camera.jpg)
+
 | Model | Version & Size | Goal | Inputs | Outputs |
 | --- | --- | --- | --- | --- |
 | `DeepHockeyVision-Camera` | `1.1.0` · `47.9 MB` (HRNet-W18) | Locate where the broadcast camera sits and where it is pointing so pixels convert cleanly to rink coordinates. | Broadcast frame + per-arena camera-mount priors | 7 rink-feature masks + 3-degree-of-freedom pose prior refined into exact 3D camera pose and rink-to-image homography |
@@ -69,6 +71,8 @@ flowchart TB
 **Why two identity models (`Players` and `Numbers`)?** `DeepHockeyVision-Players` recognizes 1,316 established NHL skaters from body/skating appearance and gear even when their back is hidden, while `DeepHockeyVision-Numbers` reads sweater digits (`00–99`) in a jersey-color-invariant way so rookies, call-ups, and recently traded players still get identified accurately alongside NHL shift charts.
 
 ![Player Detection, GroundPoint Projection, and Dual Identification](images/stage_players.svg)
+
+![Real pipeline output: GroundPoint rings, team separation, and dual identity lock](images/demo_players.jpg)
 
 | Model | Version & Size | Goal | Inputs | Outputs |
 | --- | --- | --- | --- | --- |
@@ -86,6 +90,21 @@ flowchart TB
 
 ![The 3-Model Puck Stack: Puck vs PuckScene vs EntityPuck](images/stage_puck.svg)
 
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="images/demo_puckscene.jpg" alt="PuckScene occlusion belief map" />
+      <br />
+      <sub><strong>PuckScene:</strong> Occlusion belief cloud when the puck disappears along the boards.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="images/demo_entitypuck_3d.jpg" alt="EntityPuck 3D airborne puck trajectory" />
+      <br />
+      <sub><strong>EntityPuck:</strong> Monocular 3D airborne puck trajectory (<code>z_ft</code>), passes, and ownership.</sub>
+    </td>
+  </tr>
+</table>
+
 | Model | Version & Size | Goal | Inputs | Outputs |
 | --- | --- | --- | --- | --- |
 | `DeepHockeyVision-Puck` | `1.0.0` · `7.9 MB` (3-frame **fully convolutional network (FCN)**) | Spot the actual visible puck without hallucinating when it is occluded or off-screen. | 3 consecutive frames + camera homography | Calibrated puck heatmaps feeding a 30 Hz multi-hypothesis tracker |
@@ -93,6 +112,8 @@ flowchart TB
 | `DeepHockeyVision-EntityPuck` | `7.4.0` · `162.0 MB` (5-ch DINOv2-Small + Space-Time Transformer + 5 heads) | Jointly solve continuous 3D puck trajectories, possession, passes, and turnovers over time. | All skater tracks, skater motion crops, `Puck` tracks, `PuckScene` belief maps | 3D puck `(x_ft, y_ft, z_ft)`, 10 Hz owner/controller, all-play passes, pre-shot passes, turnovers |
 
 ### Group 4 · Lightweight Game Analytics
+
+![Real pipeline output: live possession, detected events, 2D rink radar, and 3D puck altitude](images/demo_analytics.jpg)
 
 | Model | Version & Size | Goal | Inputs | Outputs |
 | --- | --- | --- | --- | --- |
