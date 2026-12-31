@@ -36,7 +36,7 @@ Public hockey analytics has historically been limited to box scores and NHL **pl
 
 ## Showcase
 
-https://github.com/user-attachments/assets/54b819a7-3393-43c0-a9c0-46aa8beaca69
+[![Play 45s Pipeline Demo](docs/images/demo_showcase_poster.jpg)](https://www.deephockey.com/articles/images/deephockeyvision/deephockeyvision-launch-showcase.mp4)
 
 *45-second walkthrough of the full pipeline — broadcast video → camera solve & 3D rink wireframe → player GroundPoint & identity → hidden-puck belief & 3D airborne trajectory → pure video-free tactical data.*
 
