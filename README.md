@@ -29,6 +29,9 @@ Public hockey analytics has historically been limited to box scores and NHL **pl
 
 **A community effort:** Processing an entire NHL season on a single machine takes thousands of GPU hours, so DeepHockeyVision is built around a **shared open community dataset** ([`marcsto/deephockeyvision-games`](https://huggingface.co/datasets/marcsto/deephockeyvision-games), **CC BY 4.0**). Anyone with a GPU (or Apple Silicon Mac) and local NHL recordings can run the pipeline and contribute validated, video-free game bundles—working together to build open full-season tracking data for researchers, analysts, and fans.
 
+![Broadcast Video to Structured On-Ice (x, y) Tracking Data](docs/images/demo_video_to_rink.jpg)
+*Exact single-frame translation: a raw NHL broadcast frame (left) converted into top-down rink `(x_ft, y_ft)` coordinates (right) with all visible skaters, jersey numbers, goalie, referees, tracked puck, and camera field of view.*
+
 ---
 
 ## Showcase

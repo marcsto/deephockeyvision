@@ -78,6 +78,9 @@ Each processed game includes frame-level player trajectories, identified NHL ros
 
 Traditional public hockey data only records discrete **play-by-play (PBP)** events (shots, hits, penalties, faceoffs)—leaving everything between events invisible. This dataset pairs open-source computer vision with a **community-driven effort** to build continuous, video-free NHL optical tracking across full seasons: anyone with a GPU (or Apple Silicon Mac) and local recordings can process games with DeepHockeyVision and contribute validated CC BY 4.0 Parquet bundles. Support for non-NHL games (junior, college, European, and youth/rec leagues) is also planned for future releases.
 
+![Broadcast Video to Structured On-Ice (x, y) Tracking Data](https://huggingface.co/marcsto/deephockeyvision-models/resolve/main/assets/demo_video_to_rink.jpg)
+*Example single-frame output stored in each Parquet bundle: raw broadcast play (left) translated into exact NHL rink `(x_ft, y_ft)` coordinates (right) with skaters, jersey numbers, goalie, officials (`REF`), tracked puck, and camera field of view (no video is ever stored in this dataset).*
+
 ---
 
 ## Tracking Accuracy at a Glance

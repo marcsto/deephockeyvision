@@ -10,6 +10,9 @@ DeepHockeyVision combines **9 custom-trained model packs (~441 MB total across 3
 
 ## How the Models Fit Together
 
+![Broadcast Video to Structured On-Ice (x, y) Tracking Data](images/demo_video_to_rink.jpg)
+*End-to-end translation of a single broadcast frame into structured rink `(x_ft, y_ft)` coordinates: named skaters with jersey numbers, goalie, officials (`REF`), tracked puck, and camera field of view.*
+
 Each game recording is first split into **segments**—contiguous stretches of live play between whistles (from a faceoff drop until the next stoppage, typically 10–90 seconds; ~55–70 segments per NHL game). For every segment, the pipeline runs in four logical groups:
 
 1. **Camera & Rink Registration** locates where the broadcast camera sits and where it is pointing so every video pixel maps to real-world `(x, y)` feet on the ice.
