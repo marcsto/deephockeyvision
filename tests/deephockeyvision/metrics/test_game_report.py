@@ -21,10 +21,10 @@ from deephockeyvision.metrics.game_report import (
 from deephockeyvision.metrics.zones import GamePeriods
 
 
-def _play(event_id, period, tip, kind, owner=None, sort=None, **details):
+def _play(event_id, period, tip, kind, owner=None, sort=None, period_type="REG", **details):
     play = {
         "eventId": event_id, "sortOrder": sort or event_id,
-        "periodDescriptor": {"number": period, "periodType": "REG"},
+        "periodDescriptor": {"number": period, "periodType": period_type},
         "timeInPeriod": tip, "situationCode": details.pop("situationCode", "1551"),
         "homeTeamDefendingSide": "right" if period % 2 else "left",
         "typeDescKey": kind,
@@ -144,6 +144,32 @@ def test_team_totals_and_pp_bookkeeping():
     assert a["pim"] == 2 and a["faceoff_wins"] == 1 and h["faceoff_pct"] == 0.0
     assert h["corsi_pct"] == 0.5
     assert h["per_period"]["1"]["goals"] == 1 and h["per_period"]["3"]["goals"] == 1
+
+
+def test_team_totals_count_overtime_but_exclude_shootout_attempts():
+    pbp = _pbp()
+    pbp["gameType"] = 2
+    pbp["plays"] = [
+        _play(1, 1, "01:00", "goal", 12),
+        _play(2, 2, "02:00", "goal", 8),
+        _play(3, 3, "03:00", "shot-on-goal", 12),
+        _play(4, 3, "04:00", "shot-on-goal", 8),
+        _play(5, 4, "01:00", "shot-on-goal", 12, period_type="OT", situationCode="1331"),
+        _play(6, 5, "00:00", "missed-shot", 8, period_type="SO"),
+        _play(7, 5, "00:00", "goal", 12, period_type="SO"),
+        _play(8, 5, "00:00", "shot-on-goal", 8, period_type="SO"),
+    ]
+    plays = normalize_plays(pbp, GamePeriods.from_play_by_play(pbp), {}, None)
+    totals = team_totals(plays, pbp, None, {})
+    assert [p["event_id"] for p in plays if p["period_type"] == "SO"] == [6, 7, 8]
+    h, a = totals["home"], totals["away"]
+    assert h["score"] == 2 and h["goals"] == 1
+    assert h["shooting_pct"] == 0.333
+    assert h["sog"] == h["sog_official"] == h["attempts"] == h["fenwick"] == 3
+    assert a["sog"] == a["sog_official"] == a["attempts"] == a["fenwick"] == 2
+    assert h["corsi_pct"] == h["fenwick_pct"] == 0.6
+    assert h["per_period"]["4"]["sog"] == 1
+    assert "5" not in h["per_period"] and "5" not in a["per_period"]
 
 
 def test_goals_penalties_and_on_ice():
