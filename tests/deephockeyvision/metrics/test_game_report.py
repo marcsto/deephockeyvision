@@ -187,6 +187,136 @@ def test_four_on_four_goal_during_coincidental_minors_is_even_strength():
     assert all(p["pp_goal_against"] is False and p["pp_goal_at"] is None for p in pens)
 
 
+def test_coincidental_minors_plus_additional_minor_attributes_only_extra_penalty():
+    pbp = _pbp()
+    pbp["plays"] = [
+        _play(1, 1, "03:00", "penalty", 12, typeCode="MIN", duration=2, descKey="tripping"),
+        _play(2, 1, "03:00", "penalty", 8, typeCode="MIN", duration=2, descKey="embellishment"),
+        _play(3, 1, "03:15", "penalty", 8, typeCode="MIN", duration=2, descKey="interference"),
+        _play(4, 1, "03:30", "goal", 12, situationCode="1341"),
+    ]
+    plays = normalize_plays(pbp, GamePeriods.from_play_by_play(pbp), {}, None)
+    pens = {p["event_id"]: p for p in penalty_rows(plays)}
+    assert pens[1]["pp_goal_against"] is False and pens[1]["pp_goal_at"] is None
+    assert pens[2]["pp_goal_against"] is False and pens[2]["pp_goal_at"] is None
+    assert pens[3]["pp_goal_against"] is True and pens[3]["pp_goal_at"] == "03:30"
+
+
+def test_coincidental_fighting_majors_and_asymmetric_scrum_attribution():
+    pbp = _pbp()
+    pbp["plays"] = [
+        # Coincidental fighting majors + extra minor at the same timestamp
+        _play(1, 1, "09:34", "penalty", 8, typeCode="MIN", duration=2, descKey="roughing"),
+        _play(2, 1, "09:34", "penalty", 12, typeCode="MAJ", duration=5, descKey="fighting"),
+        _play(3, 1, "09:34", "penalty", 8, typeCode="MAJ", duration=5, descKey="fighting"),
+        _play(4, 1, "09:45", "goal", 12, situationCode="1451"),
+        # Asymmetric scrum: identical roughing pair cancels, leaving interference-goalkeeper
+        _play(5, 2, "05:00", "penalty", 12, typeCode="MIN", duration=2, descKey="roughing"),
+        _play(6, 2, "05:00", "penalty", 8, typeCode="MIN", duration=2, descKey="interference-goalkeeper"),
+        _play(7, 2, "05:00", "penalty", 8, typeCode="MIN", duration=2, descKey="roughing"),
+        _play(8, 2, "05:30", "goal", 12, situationCode="1451"),
+    ]
+    plays = normalize_plays(pbp, GamePeriods.from_play_by_play(pbp), {}, None)
+    pens = {p["event_id"]: p for p in penalty_rows(plays)}
+    assert pens[1]["pp_goal_against"] is True and pens[1]["pp_goal_at"] == "09:45"
+    assert pens[2]["pp_goal_against"] is False and pens[3]["pp_goal_against"] is False
+    assert pens[5]["pp_goal_against"] is False and pens[7]["pp_goal_against"] is False
+    assert pens[6]["pp_goal_against"] is True and pens[6]["pp_goal_at"] == "05:30"
+
+
+def test_late_ot_minor_followed_by_shootout_goal_is_not_pp_goal_against():
+    pbp = _pbp()
+    pbp["gameType"] = 2
+    pbp["plays"] = [
+        _play(1, 1, "00:00", "period-start"),
+        _play(2, 2, "00:00", "period-start"),
+        _play(3, 3, "00:00", "period-start"),
+        _play(4, 4, "03:30", "penalty", 8, typeCode="MIN", duration=2, period_type="OT", situationCode="1331"),
+        # Give the shootout goal a PP-looking situation code to exercise the SO guard directly
+        _play(5, 5, "00:00", "goal", 12, period_type="SO", situationCode="1451"),
+    ]
+    plays = normalize_plays(pbp, GamePeriods.from_play_by_play(pbp), {}, None)
+    pens = penalty_rows(plays)
+    assert len(pens) == 1
+    assert pens[0]["pp_goal_against"] is False and pens[0]["pp_goal_at"] is None
+
+
+def test_penalty_rows_eligibility_for_types_strengths_and_cross_period():
+    pbp = _pbp()
+    pbp["plays"] = [
+        # Non-PP types (MIS/GAM/PS) never take PP attribution even when a PP goal follows
+        _play(1, 1, "02:00", "penalty", 8, typeCode="MIS", duration=10, descKey="misconduct"),
+        _play(2, 1, "02:00", "penalty", 8, typeCode="GAM", duration=10, descKey="game-misconduct"),
+        _play(3, 1, "02:00", "penalty", 8, typeCode="PS", duration=0, descKey="ps-tripping"),
+        _play(4, 1, "02:00", "penalty", 8, typeCode="BEN", duration=2, descKey="too-many-men-on-the-ice"),
+        _play(5, 1, "02:30", "goal", 12, situationCode="1451"),
+        # Major penalty receives PP attribution, but not for an empty-net EV or SH goal
+        _play(6, 1, "10:00", "penalty", 8, typeCode="MAJ", duration=5, descKey="boarding"),
+        _play(7, 1, "10:30", "goal", 12, situationCode="0651"),
+        _play(8, 1, "11:00", "goal", 12, situationCode="1541"),
+        _play(9, 1, "11:30", "goal", 12, situationCode="1451"),
+        # Cross-period minor carries into period 2
+        _play(10, 1, "19:00", "penalty", 8, typeCode="MIN", duration=2, descKey="hooking"),
+        _play(11, 2, "00:30", "goal", 12, situationCode="1451"),
+    ]
+    plays = normalize_plays(pbp, GamePeriods.from_play_by_play(pbp), {}, None)
+    pens = {p["event_id"]: p for p in penalty_rows(plays)}
+    assert all(pens[eid]["pp_goal_against"] is False for eid in (1, 2, 3))
+    assert pens[4]["pp_goal_against"] is True and pens[4]["pp_goal_at"] == "02:30"
+    assert pens[6]["pp_goal_against"] is True and pens[6]["pp_goal_at"] == "11:30"
+    assert pens[10]["pp_goal_against"] is True and pens[10]["pp_goal_at"] == "00:30"
+
+
+def test_scoreless_shootout_build_bundle_and_playoff_double_ot(tmp_path):
+    # 0-0 regulation/OT game decided in shootout; official SOG differs from computed SOG
+    pbp = _pbp()
+    pbp["gameType"] = 2
+    pbp["gameState"] = "OFF"
+    pbp["homeTeam"]["score"], pbp["homeTeam"]["sog"] = 1, 25
+    pbp["awayTeam"]["score"], pbp["awayTeam"]["sog"] = 0, 20
+    pbp["plays"] = [
+        _play(1, 1, "05:00", "shot-on-goal", 12, shootingPlayerId=1),
+        _play(2, 2, "05:00", "shot-on-goal", 8, shootingPlayerId=3),
+        _play(3, 3, "05:00", "shot-on-goal", 12, shootingPlayerId=1),
+        _play(4, 4, "02:00", "shot-on-goal", 8, period_type="OT", situationCode="1331", shootingPlayerId=3),
+        _play(5, 5, "00:00", "goal", 12, period_type="SO", situationCode="1010", scoringPlayerId=1),
+        _play(6, 5, "00:00", "shot-on-goal", 8, period_type="SO", situationCode="0101", shootingPlayerId=3),
+    ]
+    bundle = build_bundle("2025029999", 2025, tmp_path, game_dir=tmp_path / "g",
+                          feeds={"pbp": pbp, "boxscore": None, "shifts": None})
+    assert bundle["game"]["winner"] == "home"
+    assert len(bundle["goals"]) == 1 and bundle["goals"][0]["period_type"] == "SO"
+    h, a = bundle["team_stats"]["home"], bundle["team_stats"]["away"]
+    assert h["score"] == 1 and h.get("goals", 0) == 0 and h["shooting_pct"] == 0.0
+    assert h["sog"] == 2 and h["sog_official"] == 25
+    assert a["score"] == 0 and a.get("goals", 0) == 0 and a["sog"] == 2 and a["sog_official"] == 20
+    assert "5" not in h["per_period"] and "5" not in a["per_period"]
+
+    # Playoff period 5 (2OT) is NOT a shootout and must be counted
+    po = _pbp()
+    po["gameType"] = 3
+    po["plays"] = [
+        _play(1, 1, "00:00", "period-start"),
+        _play(2, 2, "00:00", "period-start"),
+        _play(3, 3, "00:00", "period-start"),
+        _play(4, 4, "00:00", "period-start", period_type="OT"),
+        _play(5, 5, "03:15", "goal", 12, period_type="OT"),
+    ]
+    po_plays = normalize_plays(po, GamePeriods.from_play_by_play(po), {}, None)
+    po_home = team_totals(po_plays, po, None, {})["home"]
+    assert po_home["goals"] == 1 and po_home["sog"] == 1
+    assert po_home["per_period"]["5"]["goals"] == 1
+
+
+def test_products_stage_version_1_2_0_minor_compatibility():
+    from deephockeyvision.tracking import stage_versions
+
+    assert stage_versions.parts(stage_versions.current("products")) >= (1, 2, 0)
+    for prior in ("1.0.0", "1.1.0"):
+        cmp = stage_versions.compare("products", prior, (), ())
+        assert cmp.status == "COMPATIBLE" and cmp.usable
+
+
 def test_goals_penalties_and_on_ice():
     pbp = _pbp()
     game = GamePeriods.from_play_by_play(pbp)

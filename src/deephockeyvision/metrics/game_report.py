@@ -481,21 +481,59 @@ def add_on_ice_goals(players: dict[str, list[dict]], goals: list[dict]) -> None:
                 row[key] = t[key]
 
 
+def _coincidental_penalty_indices(penalties: list[dict]) -> set[int]:
+    """Indices into ``penalties`` cancelled by equal-duration opposing calls at the same clock tick.
+
+    Matches identical infractions first (e.g. offsetting roughing/fighting when an
+    additional minor is also assessed at the same stoppage), then pairs any
+    remaining equal-duration opposing PP-eligible penalties in play order.
+    """
+    buckets: dict[tuple, dict[str, list[tuple[int, str]]]] = defaultdict(lambda: {"home": [], "away": []})
+    for idx, p in enumerate(penalties):
+        det = p["details"]
+        dur = det.get("duration") or 0
+        side = p.get("side")
+        if det.get("typeCode") in PENALTY_PP_TYPES and dur > 0 and side in ("home", "away"):
+            key = (p["period"], p["game_sec"], dur)
+            buckets[key][side].append((idx, det.get("descKey") or ""))
+    cancelled: set[int] = set()
+    for sides in buckets.values():
+        home, away = sides["home"], sides["away"]
+        if not home or not away:
+            continue
+        rem_home: list[int] = []
+        away_by_desc: dict[str, list[int]] = defaultdict(list)
+        for idx, desc in away:
+            away_by_desc[desc].append(idx)
+        for idx, desc in home:
+            if desc and away_by_desc.get(desc):
+                cancelled.add(idx)
+                cancelled.add(away_by_desc[desc].pop(0))
+            else:
+                rem_home.append(idx)
+        rem_away = [idx for idx, _ in away if idx not in cancelled]
+        for h_idx, a_idx in zip(rem_home, rem_away):
+            cancelled.add(h_idx)
+            cancelled.add(a_idx)
+    return cancelled
+
+
 def penalty_rows(plays: list[dict]) -> list[dict]:
-    pens = []
+    penalties = [p for p in plays if p["type"] == "penalty"]
+    coincidental = _coincidental_penalty_indices(penalties)
     # Opposing minors can overlap during even-strength play. Use the scoring
-    # team's strength at the goal, just as team_totals does.
+    # team's strength at the goal, just as team_totals does, and exclude
+    # equal-duration coincidental penalties that cancel each other out.
     pp_goals = [p for p in plays if p["type"] == "goal" and p.get("period_type") != "SO"
                 and (p.get("strength") or {}).get("label") == "PP"]
-    for p in plays:
-        if p["type"] != "penalty":
-            continue
+    pens = []
+    for idx, p in enumerate(penalties):
         det = p["details"]
         who = {pl["role"]: pl for pl in p["players"]}
         dur = det.get("duration") or 0
         end = p["game_sec"] + 60 * dur
         pp_goal = None
-        if det.get("typeCode") in PENALTY_PP_TYPES and p["side"]:
+        if idx not in coincidental and det.get("typeCode") in PENALTY_PP_TYPES and p["side"]:
             pp_goal = next((g for g in pp_goals if g["side"] and g["side"] != p["side"]
                             and p["game_sec"] < g["game_sec"] <= end), None)
         row = dict(p)
