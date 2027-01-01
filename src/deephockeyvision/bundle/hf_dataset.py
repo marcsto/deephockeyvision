@@ -231,15 +231,15 @@ def _clean_game_date(value: str | None) -> str | None:
 def _lookup_nhl_game_date(game_id: str) -> str | None:
     """Best-effort lookup of YYYY-MM-DD game date from the public NHL API."""
     try:
-        import requests
+        import urllib.request
 
-        resp = requests.get(
+        req = urllib.request.Request(
             f"https://api-web.nhle.com/v1/gamecenter/{game_id}/play-by-play",
             headers={"User-Agent": "DeepHockeyVision/0.1"},
-            timeout=10,
         )
-        if resp.status_code == 200:
-            return _clean_game_date(resp.json().get("gameDate"))
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if resp.status == 200:
+                return _clean_game_date(json.loads(resp.read().decode("utf-8")).get("gameDate"))
     except Exception:
         return None
     return None

@@ -15,7 +15,8 @@ name: Validate & Auto-Merge Dataset PRs
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Offset off :00/:15/:30/:45 to avoid top-of-hour GitHub Actions queue drops.
+    - cron: "12,27,42,57 * * * *"
   workflow_dispatch:
     inputs:
       pr_num:
