@@ -306,6 +306,9 @@ def normalize_plays(pbp: dict, game: GamePeriods, roster: dict,
 
 
 def team_totals(plays: list[dict], pbp: dict, boxscore: dict | None, roster: dict) -> dict:
+    # The official score includes the shootout decision. Count only regulation
+    # and overtime in the play-derived totals, keeping the full event log intact.
+    plays = [p for p in plays if p.get("period_type") != "SO"]
     sides = {"home": (pbp.get("homeTeam") or {}), "away": (pbp.get("awayTeam") or {})}
     tot = {s: defaultdict(int) for s in sides}
     per_period: dict[str, dict[int, Counter]] = {s: defaultdict(Counter) for s in sides}
@@ -480,7 +483,7 @@ def add_on_ice_goals(players: dict[str, list[dict]], goals: list[dict]) -> None:
 
 def penalty_rows(plays: list[dict]) -> list[dict]:
     pens = []
-    goals = [p for p in plays if p["type"] == "goal"]
+    goals = [p for p in plays if p["type"] == "goal" and p.get("period_type") != "SO"]
     for p in plays:
         if p["type"] != "penalty":
             continue
