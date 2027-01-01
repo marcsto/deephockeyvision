@@ -483,7 +483,10 @@ def add_on_ice_goals(players: dict[str, list[dict]], goals: list[dict]) -> None:
 
 def penalty_rows(plays: list[dict]) -> list[dict]:
     pens = []
-    goals = [p for p in plays if p["type"] == "goal" and p.get("period_type") != "SO"]
+    # Opposing minors can overlap during even-strength play. Use the scoring
+    # team's strength at the goal, just as team_totals does.
+    pp_goals = [p for p in plays if p["type"] == "goal" and p.get("period_type") != "SO"
+                and (p.get("strength") or {}).get("label") == "PP"]
     for p in plays:
         if p["type"] != "penalty":
             continue
@@ -491,15 +494,17 @@ def penalty_rows(plays: list[dict]) -> list[dict]:
         who = {pl["role"]: pl for pl in p["players"]}
         dur = det.get("duration") or 0
         end = p["game_sec"] + 60 * dur
-        pp_goals = [g for g in goals if g["side"] and g["side"] != p["side"]
-                    and p["game_sec"] < g["game_sec"] <= end]
+        pp_goal = None
+        if det.get("typeCode") in PENALTY_PP_TYPES and p["side"]:
+            pp_goal = next((g for g in pp_goals if g["side"] and g["side"] != p["side"]
+                            and p["game_sec"] < g["game_sec"] <= end), None)
         row = dict(p)
         row.update({
             "committed": who.get("committed"), "drawn": who.get("drawn"), "served": who.get("served"),
             "infraction": (det.get("descKey") or "").replace("-", " "),
             "penalty_type": det.get("typeCode"), "duration_min": dur,
-            "pp_goal_against": bool(pp_goals),
-            "pp_goal_at": pp_goals[0]["time_in_period"] if pp_goals else None,
+            "pp_goal_against": pp_goal is not None,
+            "pp_goal_at": pp_goal["time_in_period"] if pp_goal else None,
         })
         pens.append(row)
     return pens

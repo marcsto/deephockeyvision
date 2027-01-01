@@ -172,6 +172,21 @@ def test_team_totals_count_overtime_but_exclude_shootout_attempts():
     assert "5" not in h["per_period"] and "5" not in a["per_period"]
 
 
+def test_four_on_four_goal_during_coincidental_minors_is_even_strength():
+    pbp = _pbp()
+    pbp["plays"] = [
+        _play(1, 1, "03:00", "penalty", 8, typeCode="MIN", duration=2),
+        _play(2, 1, "03:00", "penalty", 12, typeCode="MIN", duration=2),
+        _play(3, 1, "03:30", "goal", 12, situationCode="1441"),
+    ]
+    plays = normalize_plays(pbp, GamePeriods.from_play_by_play(pbp), {}, None)
+    home = team_totals(plays, pbp, None, {})["home"]
+    assert home["goals"] == 1 and home.get("pp_goals", 0) == 0 and home["pp_opps"] == 0
+    pens = penalty_rows(plays)
+    assert len(pens) == 2
+    assert all(p["pp_goal_against"] is False and p["pp_goal_at"] is None for p in pens)
+
+
 def test_goals_penalties_and_on_ice():
     pbp = _pbp()
     game = GamePeriods.from_play_by_play(pbp)
