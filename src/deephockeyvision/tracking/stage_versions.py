@@ -74,6 +74,8 @@ HISTORY = {
         "1.0.0": (),
         # Gate dead-clock post-goal, pre-faceoff and stoppage tails in full-game passes.
         "1.1.0": (),
+        # Exclude shootouts from team totals and use goal strength for penalty attribution.
+        "1.2.0": (),
     },
 }
 
