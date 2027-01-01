@@ -84,6 +84,7 @@ from deephockeyvision.fetching.nhl_game_inputs import fetch_game_inputs
 from deephockeyvision.identity import config as i_config
 from deephockeyvision.metrics.gamedata import (identity_game_dir, pinned_recording_inputs,
                                           season_start_from_game_id)
+from deephockeyvision.video.recording_preflight import SKIP_PREFLIGHT_ENV, emit_recording_warnings
 from deephockeyvision.video.trimmed_recording import matches_trim, trim_reference
 
 def video_roots(environ=os.environ) -> tuple[Path, ...]:
@@ -950,7 +951,12 @@ def _run_stage(cmd: list[str]) -> tuple[int, str]:
     """Stream the child and retain a bounded diagnostic even with no console."""
     tail = ""
     stream = sys.stdout
-    env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
+    env = {
+        **os.environ,
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONIOENCODING": "utf-8",
+        SKIP_PREFLIGHT_ENV: "1",
+    }
     with subprocess.Popen(cmd, cwd=Path(__file__).resolve().parents[3], env=env,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as child:
@@ -1013,6 +1019,9 @@ def run(game_id: str, season: int, game_dir: Path, base: str,
         camera_evidence_actors: int = CAMERA_EVIDENCE_ACTORS, refresh_id: str | None = None,
         reuse_from: Path | None = None, *, auto_clock: bool = False,
         download_models: bool = False) -> int:
+    video_for_preflight = inputs[0] if inputs is not None else find_video_inputs(game_id)[0]
+    if video_for_preflight is not None and video_for_preflight.is_file():
+        emit_recording_warnings(video_for_preflight, prefix="[game_run]")
     if stages and not dry_run:
         if _preflight_models(download_models) != 0:
             return 2

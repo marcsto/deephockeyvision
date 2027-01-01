@@ -99,6 +99,8 @@ print(shots.select(["shooter_id", "passer_id", "pass_origin_x_ft", "pass_origin_
 
 Requirements: **Python 3.11+**, an accelerator build of **PyTorch** (**CUDA** on Windows/Linux NVIDIA GPUs, or **MPS** on Apple Silicon Macs—an M5 Pro processes a full game in ~4.5 hours), **`ffmpeg`** on `PATH`, and **PaddlePaddle + the `clock` extra** for broadcast game-clock **optical character recognition (OCR)**.
 
+> **Recommended recording settings:** For best tracking accuracy, capture the standard elevated NHL broadcast feed in **fullscreen `16:9` at `1920×1080` (or `1280×720`), `59.94/60 fps` progressive Constant Frame Rate (CFR) H.264**, with an unobstructed scorebug covering all periods. See **[Recommended Recording Settings](docs/contributing-games.md#1-recommended-recording-settings)** before recording (`deephockeyvision run` and `clock` also run a fast `ffprobe` preflight warning automatically).
+
 > **Why is `.[clock]` a separate install target?** Clock OCR *is* required whenever you process a raw broadcast recording without an existing clock database (`game_data.db`). It is kept as a separate extra because (1) users who only download and analyze the open dataset never need it, and (2) `paddleocr` depends on PaddlePaddle—a separate deep-learning framework whose wheel depends on your OS and CUDA version and must be installed alongside PyTorch using PaddlePaddle's own instructions.
 
 ```bash
@@ -263,7 +265,7 @@ A 3-inch black puck moving at 90 mph disappears behind boards, skates, and scrum
 ## Documentation Map
 
 - **[`docs/models.md`](docs/models.md)** — Detailed architecture, goals, inputs/outputs, ensemble structure, and verification guide for every model.
-- **[`docs/contributing-games.md`](docs/contributing-games.md)** — Configuring `deephockeyvision.settings.json`, submitting Pull Requests to Hugging Face, rehearsing the local dataset workflow, and running local NHL shift/play-by-play joins.
+- **[`docs/contributing-games.md`](docs/contributing-games.md)** — Recommended recording settings, configuring `deephockeyvision.settings.json`, submitting Pull Requests to Hugging Face, rehearsing the local dataset workflow, and running local NHL shift/play-by-play joins.
 - **[`src/deephockeyvision/bundle/SCHEMA.md`](src/deephockeyvision/bundle/SCHEMA.md)** — Complete column-by-column schema `0.6.0` reference.
 - **[`AGENTS.md`](AGENTS.md)** — Concise repository and data-convention guide for AI coding & research agents.
 - **[DeepHockey.com/metrics](https://www.deephockey.com/metrics/)** — Full interactive accuracy dashboard, historical progress, and evaluation methodology.

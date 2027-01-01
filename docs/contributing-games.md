@@ -1,10 +1,33 @@
 # Configuring, Contributing Games & Local Workflows
 
-This guide covers full local configuration, submitting processed NHL game bundles to the community dataset on Hugging Face (`marcsto/deephockeyvision-games`), rehearsing the contribution workflow offline, and joining official NHL shift and play-by-play feeds locally.
+This guide covers recommended broadcast recording settings, local folder configuration, submitting processed NHL game bundles to the community dataset on Hugging Face (`marcsto/deephockeyvision-games`), rehearsing the contribution workflow offline, and joining official NHL shift and play-by-play feeds locally.
 
 ---
 
-## 1. Configure Local Folders
+## 1. Recommended Recording Settings
+
+Recording quality has a direct impact on camera geometry, puck tracking, jersey-number OCR, and game-clock sync. Before spending GPU hours on a full game, check that your capture matches these settings:
+
+| Setting | Recommended | Why It Matters |
+| --- | --- | --- |
+| **Resolution** | **`1920×1080`** *(ideal)* or **`1280×720`** | `1080p` gives sharper player crops for jersey digits, `GroundPoint`, and clock OCR, while Camera and Puck cleanly downscale to `1280×720`. Below `720p`, a 3-inch puck shrinks to only a few pixels and becomes hard to track. (`1440p`/`4K` adds decode overhead for little tracking gain.) |
+| **Aspect ratio** | **`16:9` fullscreen** | Camera and puck models normalize frames to `16:9` (`1280×720`). Non-`16:9` captures (e.g., `16:10` laptop displays or `21:9` ultrawide monitors) get stretched, degrading camera geometry. |
+| **Frame rate** | **`59.94` or `60 fps` CFR**, progressive (`60p`) | Full-game camera (`~15 Hz`) and puck (`~30 Hz`) strides expect ~60 fps; `30 fps` cuts effective tracking rates in half and doubles inter-frame puck motion. Frame-index timing assumes **Constant Frame Rate (CFR)**—**Variable Frame Rate (VFR)** drifts against the broadcast clock over a 2.5-hour game. |
+| **Codec & bitrate** | **H.264 (AVC)** in `.mp4` (or `.mkv` / `.m3u8`), **8-bit SDR (`yuv420p`)**, **6–12 Mbps** at 1080p60 *(CRF 18–22)* or **4–8 Mbps** at 720p60 | Low-bitrate compression smears the puck against bright white ice first. Progressive 8-bit SDR avoids interlacing combing and HDR color-shift issues. |
+| **Broadcast feed** | **Standard elevated mid-ice NHL TV play-by-play feed**, full game (Periods 1–3 + OT) | Camera registration and bundle validation expect the standard broadcast angle and all regulation periods. Commercials and intermissions can stay in—clock OCR skips them automatically. |
+
+### Pitfalls to avoid
+
+- **Don't record at 30 fps, VFR, interlaced (`1080i`), or 10-bit HDR.** In OBS or similar recorders, lock output to `1920×1080` (or `1280×720`) at `60` or `59.94` FPS CFR.
+- **Don't resize/move the player window or toggle fullscreen mid-game.** The pipeline can automatically crop static borders on windowed recordings, but it expects a single stable layout across the entire recording (and fullscreen gives the puck and scorebug maximum pixels).
+- **Keep the scorebug and ice unobstructed.** Hide player scrub bars, mouse cursors, OS notifications, chat sidebars, and picture-in-picture overlays so clock OCR and player/puck detectors have a clean view.
+- **Avoid alternate feeds and non-linear captures.** Skycam, behind-the-net, multi-view split-screen, condensed highlight recaps, or recordings with mid-game rewinds/skips will produce poor tracking or fail clock validation.
+
+> **Fast preflight check:** Both `deephockeyvision run` and `deephockeyvision clock` automatically inspect your video with `ffprobe` and warn immediately if resolution, aspect ratio, frame rate, VFR, interlacing, or bit depth look suboptimal. When trying a new capture setup, run `deephockeyvision clock <recording.mp4> --db game_data.db --game-id <NHL_GAME_ID>` first—it finishes in a few minutes and confirms that all periods read cleanly before you start a multi-hour GPU run.
+
+---
+
+## 2. Configure Local Folders
 
 DeepHockeyVision reads two settings from `deephockeyvision.settings.json` at the repository root (or any path set via `DEEPHOCKEYVISION_SETTINGS`):
 
@@ -21,7 +44,7 @@ DeepHockeyVision reads two settings from `deephockeyvision.settings.json` at the
 
 ---
 
-## 2. Process & Submit a Game to Hugging Face
+## 3. Process & Submit a Game to Hugging Face
 
 Community game bundles are uploaded as Hugging Face Dataset Pull Requests—no full dataset clone required. Only validated JSON and Parquet files (`~18–25 MB`) are ever uploaded; recordings, local paths, and source filenames stay strictly local.
 
@@ -65,7 +88,7 @@ deephockeyvision view --bundle ./games/2026020058/runs/20261229_v060
 
 ---
 
-## 3. Rehearse the Community Dataset Workflow Locally
+## 4. Rehearse the Community Dataset Workflow Locally
 
 Use a directory outside the code checkout for an offline review workspace. These commands operate entirely on local files so you can test submission, review, and download flows without touching Hugging Face.
 
@@ -102,7 +125,7 @@ deephockeyvision view --bundle <run_dir>
 
 ---
 
-## 4. Join NHL Shifts and Play-by-Play Locally
+## 5. Join NHL Shifts and Play-by-Play Locally
 
 After exporting or downloading a bundle, you can enrich it locally with official NHL shift charts and play-by-play events. Point `--bundle` at the directory containing `manifest.json` and choose a fresh `--out` directory outside the immutable bundle:
 
@@ -123,7 +146,7 @@ To reproduce a join offline or recover from an unavailable NHL endpoint, pass pr
 
 ---
 
-## 5. Provenance & Recording Metadata
+## 6. Provenance & Recording Metadata
 
 In every bundle's `manifest.json`:
 

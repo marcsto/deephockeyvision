@@ -19,6 +19,7 @@ from deephockeyvision.clock.cleaner import ClockCleaner
 from deephockeyvision.clock.game_time import time_in_sec_from_start
 from deephockeyvision.clock.video_loader import VideoLoader
 from deephockeyvision.clock.recording_timeline import timeline_input_at
+from deephockeyvision.video.recording_preflight import emit_recording_warnings
 
 # Process frames of a hockey game and creates a game clock annotation file so we can sync the video's timestamps with the game clock.
 # This is the runner loop for this (the entry point).
@@ -443,6 +444,7 @@ def main(argv=None):
     parser.add_argument('--allow-mid-period-start', action='store_true',
                         help='Trust the first clock reading in a known partial recording')
     args = parser.parse_args(argv)
+    emit_recording_warnings(args.video, prefix="[clock]")
     output_dir = args.output_dir or os.path.dirname(os.path.abspath(args.db))
     use_gpu = not args.no_gpu and nvidia_decode_available()
     process_video(args.video, args.game_id or None, post_game_mode=True, use_gpu=use_gpu,
